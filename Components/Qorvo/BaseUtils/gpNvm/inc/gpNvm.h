@@ -450,7 +450,6 @@ gpNvm_Result_t gpNvm_PhysicalErasePool(gpNvm_PoolId_t poolId);
 */
 void gpNvm_cbFailedCheckConsistency(void);
 
-
 /** @brief Controls the automatic background defragmentation. To allow multiple usage a counter mechanism in implemented. The auto defragmentation is enabled by default.
 *
 *   @param enable                    false = disable defragmentation (counter is incremented), true = enable defragmentation (counter is decremented). The number of calls with true should match the number with calls with false to enable the background defragmentation.

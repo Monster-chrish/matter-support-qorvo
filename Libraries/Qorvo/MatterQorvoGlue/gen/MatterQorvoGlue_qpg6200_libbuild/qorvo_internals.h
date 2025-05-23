@@ -318,9 +318,9 @@
 #define GP_DIVERSITY_NR_OF_STACKS                                 2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
 #define GP_DIVERSITY_RT_SYSTEM_IN_FLASH_VERSION                   0
-#define GP_GIT_DESCRIBE                                           "SEUCFW-5.0.2-inc2-87-g46a0aa6412bc-dirty"
-#define GP_GIT_SHA                                                46a0aa6412bc478035044f86da455be1f1e6d1d0
-#define GP_GIT_SHA_SHORT                                          46a0aa6
+#define GP_GIT_DESCRIBE                                           "58b37078b7d2"
+#define GP_GIT_SHA                                                58b37078b7d279902f9a22ece804ac52fee4702c
+#define GP_GIT_SHA_SHORT                                          58b3707
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                        0
 #define GP_MACCORE_DIVERSITY_DIAGCNTRS
 #define GP_POOLMEM_DIVERSITY_MALLOC
