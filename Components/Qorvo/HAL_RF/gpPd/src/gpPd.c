@@ -240,6 +240,21 @@ gpPd_Lqi_t gpPd_GetTxAckLqi(gpPd_Handle_t pdHandle)
     return Pd_GetTxAckLqi(pdHandle);
 }
 
+void gpPd_SetTxAckLqi(gpPd_Handle_t pdHandle, gpPd_Lqi_t lqi)
+{
+    Pd_SetTxAckLqi(pdHandle, lqi);
+}
+
+gpPd_Rssi_t gpPd_GetTxAckRssi(gpPd_Handle_t pdHandle)
+{
+    return Pd_GetTxAckRssi(pdHandle);
+}
+
+void gpPd_SetTxAckRssi(gpPd_Handle_t pdHandle, gpPd_Rssi_t rssi)
+{
+    Pd_SetTxAckRssi(pdHandle, rssi);
+}
+
 UInt8 gpPd_GetTxCCACntr(gpPd_Handle_t pdHandle)
 {
     return Pd_GetTxCCACntr(pdHandle);

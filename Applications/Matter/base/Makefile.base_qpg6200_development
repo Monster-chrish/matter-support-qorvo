@@ -8,7 +8,7 @@ BASEDIR:=$(abspath $(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 endif
 # Global vars
 OS_USED?=LINUX
-GPHUB_ROOT?=/builds/t2_iM7ZJn/1/qorvo/wcon/lps_sw/depot/gpHub
+GPHUB_ROOT?=/builds/t2_iM7ZJn/0/qorvo/wcon/lps_sw/depot/gpHub
 MATTER_ARGS_FILE := $(BASEDIR)/../../../Applications/Matter/base/base_qpg6200.matter_args
 ifeq ("$(wildcard $(MATTER_ARGS_FILE))","")
 $(error $(MATTER_ARGS_FILE) does not exist!)

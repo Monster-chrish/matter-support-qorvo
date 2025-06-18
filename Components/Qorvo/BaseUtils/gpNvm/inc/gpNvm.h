@@ -255,13 +255,7 @@ extern "C" {
 */
 void gpNvm_Init(void);
 void gpNvm_DeInit(void);
-/** @brief Reserves part of space on local NVM for remote NVM usage. This function should be called at most once. If not called, no space is reserved for remote NVM.
-*
-*   @param requiredSize              Size of the NVM to be used remotely.
-*   @return offset                   Offset within local NVM where remote NVM may store sections
-*/
 
-UInt16 gpNvm_ReserveRemoteNvmSpace(UInt16 requiredSize);
 /** @brief Clears the complete NVM. This function clears the complete NVM. This includes all tags of all registered nvm-sections and all legacy implementations of the component specific interfaces described in the other sections.  Readonly tags will not be erased unless the NVM was unlocked using gpNvm_SetLock().
 */
 void gpNvm_ClearNvm(void);

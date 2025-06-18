@@ -383,6 +383,13 @@ UInt8 gpPd_GetTxChannel(gpPd_Handle_t pdHandle);
 */
 gpPd_Lqi_t gpPd_GetTxAckLqi(gpPd_Handle_t pdHandle);
 
+/** @brief  Return the RSSI of the ACK of a transmitted packet.
+ *
+ *  @param  pdHandle    Handle associated with the packet.
+ *  @return rssi        RSSI value of the ACK.
+ */
+gpPd_Rssi_t gpPd_GetTxAckRssi(gpPd_Handle_t pdHandle);
+
 /** @brief  Return the amount of CCA retries of the transmitted packet
  *
  *  @param  pdHandle    Handle associated with the packet.
@@ -531,6 +538,20 @@ void gpPd_SetFramePendingAfterTx(gpPd_Handle_t pdHandle, UInt8 framePending);
  *  @param  enhancedAck  set to @True if the transmitted frame was acked with an enhanced ack
 */
 void gpPd_SetRxEnhancedAckFromTxPbm(gpPd_Handle_t pdHandle, Bool enhancedAck);
+
+/** @brief Function to set the RSSI of the ACK for a transmitted packet.
+ *
+ *  @param pdHandle Handle associated with the packet.
+ *  @param rssi     RSSI value of the ACK.
+ */
+void gpPd_SetTxAckRssi(gpPd_Handle_t pdHandle, gpPd_Rssi_t rssi);
+
+/** @brief Function to set the LQI of the ACK for a transmitted packet.
+ *
+ *  @param pdHandle Handle associated with the packet.
+ *  @param lqi      LQI value of the ACK.
+ */
+void gpPd_SetTxAckLqi(gpPd_Handle_t pdHandle, gpPd_Lqi_t lqi);
 
 /******************************
  * Internal stack calls

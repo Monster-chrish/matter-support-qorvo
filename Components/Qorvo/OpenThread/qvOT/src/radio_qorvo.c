@@ -456,8 +456,6 @@ void gpMacDispatcher_cbDataIndication(const gpMacCore_AddressInfo_t* pSrcAddrInf
     sReceiveFrame.mPsdu[pdLoh.length + 1] = 0x00; // dummy crc byte
     sReceiveFrame.mLength = pdLoh.length + 2;
     sReceiveFrame.mChannel = gpPd_GetRxChannel(pdLoh.handle);
-    sReceiveFrame.mInfo.mRxInfo.mRssi = gpPd_GetRssi(pdLoh.handle);
-    sReceiveFrame.mInfo.mRxInfo.mLqi = gpPd_GetLqi(pdLoh.handle);
 #ifdef QVOT_THREAD_1_2
     UInt32 rxTs = gpPd_GetRxTimestamp(pdLoh.handle);
     sReceiveFrame.mInfo.mRxInfo.mTimestamp =
@@ -483,6 +481,14 @@ void gpMacDispatcher_cbDataIndication(const gpMacCore_AddressInfo_t* pSrcAddrInf
         sReceiveFrame.mInfo.mRxInfo.mAckedWithFramePending = true;
         sReceiveFrame.mInfo.mRxInfo.mAckedWithSecEnhAck = false;
 #endif // QVOT_THREAD_1_2
+        sReceiveFrame.mInfo.mRxInfo.mRssi = gpPd_GetRssi(pdLoh.handle);
+        sReceiveFrame.mInfo.mRxInfo.mLqi = gpPd_GetLqi(pdLoh.handle);
+    }
+    else
+    {
+        // Received Ack frame
+        sReceiveFrame.mInfo.mRxInfo.mRssi = gpPd_GetTxAckRssi(pdLoh.handle);
+        sReceiveFrame.mInfo.mRxInfo.mLqi = gpPd_GetTxAckLqi(pdLoh.handle);
     }
 
     gpPd_FreePd(pdLoh.handle);
@@ -532,13 +538,8 @@ void gpMacDispatcher_cbDataConfirm(gpMacCore_Result_t status, uint8_t msduHandle
         return;
     }
 
-#if defined(GP_DIVERSITY_PD_USE_PBM_VARIANT)
-    sTransmitFrame.mChannel = gpPd_GetTxChannel(msduHandle);
-#else
-    // We reuse the value from the DataRequest, which is already written
-    // in @sTransmitFrame
-#endif // defined(GP_DIVERSITY_PD_USE_PBM_VARIANT)
-
+    // We reuse the value from the DataRequest, which is already written in @sTransmitFrame
+    // do not change @sTransmitFrame.mChannel
     sTransmitStatus = qorvoToThreadError(status);
 
     // Copy the transmitted frame from the Pd to the sTransmitFrame
@@ -608,7 +609,22 @@ void gpMacDispatcher_cbDataConfirm(gpMacCore_Result_t status, uint8_t msduHandle
         /* use the fp value unless it's invalid (0xff), then use 'true' */
         aFramePending = (fp == 0xff) ? true : (fp == 1);
 
+#ifdef QVOT_THREAD_1_2
+        // Fill out the ack receive frame parameters
+        sReceiveFrame.mLength = GP_MACCORE_MIN_FRAME_OVERHEAD;
+        uint16_t fctrl = gpMacCore_FrameTypeAcknowledge;
+        MACCORE_FRAMECONTROL_FRAMEPENDING_SET(fctrl, aFramePending);
+
+        sReceiveFrame.mPsdu[0] = (uint8_t)(fctrl & 0xFF);
+        sReceiveFrame.mPsdu[1] = (uint8_t)((fctrl >> 8) & 0xFF);
+        sReceiveFrame.mPsdu[2] = sTransmitFrame.mPsdu[2]; // sequence number
+        sReceiveFrame.mInfo.mRxInfo.mAckedWithFramePending = aFramePending;
+        sReceiveFrame.mInfo.mRxInfo.mRssi = gpPd_GetTxAckRssi(msduHandle);
+        sReceiveFrame.mInfo.mRxInfo.mLqi = gpPd_GetTxAckLqi(msduHandle);
+        cbQorvoRadioTransmitDone_AckFrame(&sTransmitFrame, &sReceiveFrame, sTransmitStatus);
+#else
         cbQorvoRadioTransmitDone(&sTransmitFrame, aFramePending, sTransmitStatus);
+#endif // QVOT_THREAD_1_2
     }
     gpPd_FreePd(msduHandle);
 }

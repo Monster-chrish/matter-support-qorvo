@@ -980,6 +980,13 @@ typedef struct {
 } gpHci_VsdEnablePeriodicRfCalibrationCommand_t;
 
 typedef struct {
+    Bool                                     Enable;
+    UInt16                                   Interval;
+    UInt16                                   TxDataLength;
+    UInt8*                                   TxData;
+} gpHci_VsdSetDirectTestModeTxDataCommand_t;
+
+typedef struct {
     char                                     _unused_dummy;
 } gpHci_UnknownOpCodeCommand_t;
 
@@ -1152,6 +1159,7 @@ typedef union {
     gpHci_VsdLeReceiverTest_v3Command_t                                    VsdLeReceiverTest_v3;
     gpHci_VsdEnableIsoTestModeFailedSduLoggingCommand_t                    VsdEnableIsoTestModeFailedSduLogging;
     gpHci_VsdEnablePeriodicRfCalibrationCommand_t                          VsdEnablePeriodicRfCalibration;
+    gpHci_VsdSetDirectTestModeTxDataCommand_t                              VsdSetDirectTestModeTxData;
     gpHci_UnknownOpCodeCommand_t                                           UnknownOpCode;
 } gpHci_CommandParameters_t;
 

@@ -43,6 +43,7 @@
 #include "hal_PowerMode.h"
 
 #include "gpHal.h"
+#include "gpHal_DEFS.h"
 
 #include "gpBaseComps.h"
 #include "gpSched.h"
@@ -157,6 +158,8 @@ static void qvCHIP_deferred_initialisation(void* pArg)
     gpLog_Init();
 #endif                               // GP_DIVERSITY_LOG
     qvCHIP_NvmSetVariableSettings(); // needs to be called before gpNvm_Init
+
+    gpHal_Set32kHzCrystalAvailable(false);
 
     gpBaseComps_StackInit();
 

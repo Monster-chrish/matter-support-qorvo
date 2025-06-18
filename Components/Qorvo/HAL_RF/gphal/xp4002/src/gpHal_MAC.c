@@ -1649,7 +1649,8 @@ UInt8 gpHal_GetLastUsedChannel(UInt8 PBMentry)
         gpHal_SourceIdentifier_t srcId = GP_WB_READ_ZB_FORMAT_T_CHANNEL_IDX(pbmOptAddress);
         channel = gpHal_GetRxChannel(srcId);
     }
-    return channel;
+
+    return (channel == 0) ? GP_HAL_MULTICHANNEL_INVALID_CHANNEL : channel;
 }
 
 Int8 gpHal_GetRadioSensitivity(void)

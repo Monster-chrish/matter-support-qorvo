@@ -447,6 +447,8 @@ void gpBle_DataRxQueueCloseConnection(Ble_IntConnId_t connId)
 {
     GP_ASSERT_DEV_INT(BLE_IS_INT_CONN_HANDLE_VALID(connId));
 
+    gpBle_DataRxQueueEnableDecryption(connId, false);
+
 }
 
 

@@ -36,7 +36,7 @@
  *                    Includes Definitions
  *****************************************************************************/
 // #define GP_LOCAL_LOG
-//  General includes
+// General includes
 #include "hal.h"
 #include "gpHal.h"
 #include "gpPd.h"
@@ -819,6 +819,11 @@ STATIC_FUNC void MacCore_cbDataConfirm(gpMacCore_Result_t result, gpPd_Handle_t 
         }
     }
 #endif // GP_MACCORE_DIVERSITY_INDIRECT_TRANSMISSION
+    if(gpMacCore_ResultSuccess != result)
+    {
+        gpPd_SetTxAckRssi(pdHandle, 0);
+        gpPd_SetTxAckLqi(pdHandle, 0);
+    }
     gpMacCore_cbDataConfirm(result, pdHandle);
 }
 

@@ -720,6 +720,23 @@ UInt8 gpHal_GetTxAckLQI(UInt8 PBMentry)
     return lqi;
 }
 
+Int8 gpHal_GetTxAckRssi(UInt8 PBMentry)
+{
+    gpHal_Address_t pbmOptAddress;
+    Int8 rssi = 0;
+
+    GP_ASSERT_DEV_EXT(GP_HAL_CHECK_PBM_VALID(PBMentry) && GP_HAL_IS_PBM_ALLOCATED(PBMentry));
+    pbmOptAddress = GP_HAL_PBM_ENTRY2ADDR_OPT_BASE(PBMentry);
+
+    if(GP_WB_READ_ZB_FORMAT_T_RETURN_CODE(pbmOptAddress) == GP_WB_ENUM_PBM_RETURN_CODE_TX_SUCCESS &&
+       GP_WB_READ_ZB_FORMAT_T_ACKED_MODE(pbmOptAddress))
+    {
+        rssi = gpHal_CalculateRSSI(GP_WB_READ_ZB_FORMAT_T_ACK_RSSI(pbmOptAddress));
+    }
+
+    return rssi;
+}
+
 UInt8 gpHal_GetTxCCACntr(UInt8 PBMentry)
 {
     gpHal_Address_t pbmOptAddress;

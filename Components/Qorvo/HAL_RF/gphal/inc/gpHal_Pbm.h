@@ -47,7 +47,6 @@
 #include "global.h"
 #include "gpHal_reg.h"
 #include "gpHal_HW.h"
-#include "gpPd.h"
 
 /*****************************************************************************
  *                    Macro Definitions
@@ -80,7 +79,7 @@
  *  This macro calculates the base address of the PBM buffer defined by the parameter address.
  *  This macro should be called before accessing any byte of the PBM buffer.
  *
- *  @param  PBMentry The index of the PBM buffer to tranmsit
+ *  @param  PBMentry The index of the PBM buffer to transmit
  *  @return The base address of the PBM buffer.
  */
 #define GP_HAL_CALCULATE_TX_PBM_DATA_BUFFER_ADDRESS(entry) (GP_HAL_PBM_ENTRY2ADDR(entry)+ GPHAL_REGISTER_PBM_FORMAT_T_FRAME_0)
@@ -124,7 +123,7 @@
  *  This macro reads data from a PBM buffer defined by the parameter address.
  *  This macro should be used in order to read back the payload of a PBM buffer.
  *
- *  @param address The base address of the PBM where the data should be read from.  This value should be otained
+ *  @param address The base address of the PBM where the data should be read from.  This value should be obtained
  *                 from an interrupt callback function
  *  @param pData   The pointer where the read data will be written to.
  *  @param length  The number of bytes that will be read.
@@ -257,6 +256,14 @@ GP_API void gpHal_GetTxTimestamp(UInt8 PBMentry, UInt32* pTimeStamp);
 */
 GP_API UInt8 gpHal_GetTxAckLQI(UInt8 PBMentry);
 
+/** @brief Query the RSSI value of the ACK packet related to the specified TX pbm entry.
+ *
+ * This function returns the RSSI of the received ACK packet, the passed pbm entry needs to be for a TX packet.
+ * @param PBMentry the TX pbm entry containing the requested data.
+ * @note if transmission is not in ACKED MODE or the ACK is not received, 0 is returned
+ */
+GP_API Int8 gpHal_GetTxAckRSSI(UInt8 PBMentry);
+
 /** @brief Query the CCA counter of a transmitted packet from the specified pbm entry.
  *
  * This function returns the number of CCA backoffs that were done for transmitting the packet.
@@ -269,8 +276,8 @@ GP_API UInt8 gpHal_GetTxCCACntr(UInt8 PBMentry);
  *
  * This function returns the retry counter of a transmitted packet for a specified pbm entry.
  * @param PBMentry  the pbm entry containing the requested data.
- * @note retry counter 0 means - first time succesfully transmitted
-*/
+ * @note retry counter 0 means - first time successfully transmitted
+ */
 GP_API UInt8 gpHal_GetTxRetryCntr(UInt8 PBMhandle);
 
 /** @brief Query the framepending bit from the ACK of a transmitted packet from the specified pbm entry.
@@ -358,7 +365,8 @@ GP_API void gpHal_WriteDataInPBMCyclic(gpHal_Address_t pbmAddr,UInt8 pbmOffset, 
  */
 GP_API void gpHal_ReadDataInPBMCyclic(gpHal_Address_t pbmAddr,UInt8 pbmOffset, UInt8* pData, UInt8 length);
 
-/** @brief Functino for writing one byte to a PBM buffer. The destination is the data segment of the PBM. This segment is handled as a cyclic buffer.
+/** @brief Function for writing one byte to a PBM buffer. The destination is the data segment of the PBM. This segment
+ * is handled as a cyclic buffer.
  *
  *  This function writes one byte to a PBM buffer defined by the parameter address.
  *  This function should be used in order to update the payload of a PBM buffer.
@@ -409,7 +417,7 @@ GP_API void gpHal_WriteDataInPBM(gpHal_Address_t pbmAddr,UInt16 pbmOffset, UInt8
  */
 GP_API void gpHal_ReadDataInPBM(gpHal_Address_t pbmAddr,UInt16 pbmOffset, UInt8* pData, UInt8 length);
 
-/** @brief Functino for writing one byte to a PBM buffer. The destination is the data segment of the PBM.
+/** @brief Function for writing one byte to a PBM buffer. The destination is the data segment of the PBM.
  *
  *  This function writes one byte to a PBM buffer defined by the parameter address.
  *  This function should be used in order to update the payload of a PBM buffer.

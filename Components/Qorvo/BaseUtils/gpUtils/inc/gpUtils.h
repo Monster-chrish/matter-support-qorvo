@@ -188,7 +188,7 @@ typedef struct {
     void * psecond;         // The second pointer
 #if !defined(GP_DIVERSITY_JUMPTABLES) || defined(GP_DIVERSITY_ROM_GPSCHED_V2)
     HAL_CRITICAL_SECTION_DEF(lock)  // common lock
-#endif //GP_UTILS_DIVERSITY_USE_LIST_LOCK
+#endif // GP_DIVERSITY_USE_LIST_LOCK
 } gpUtils_LinkCommon_t;
 
 typedef union {
@@ -197,6 +197,7 @@ typedef union {
     gpUtils_LinkCommon_t    common;
 } gpUtils_Links_t;
 #endif //GP_UTILS_DIVERSITY_LINKED_LIST
+
 
 //Padding issues for arraylists
 typedef UInt8 gpUtils_ArrayListHdr_t;  //The header of an arrayelement indicating if the element is in use

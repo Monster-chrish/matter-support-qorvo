@@ -318,9 +318,9 @@
 #define GP_DIVERSITY_NR_OF_STACKS                                 2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
 #define GP_DIVERSITY_RT_SYSTEM_IN_FLASH_VERSION                   0
-#define GP_GIT_DESCRIBE                                           "58b37078b7d2"
-#define GP_GIT_SHA                                                58b37078b7d279902f9a22ece804ac52fee4702c
-#define GP_GIT_SHA_SHORT                                          58b3707
+#define GP_GIT_DESCRIBE                                           "107e70512b08"
+#define GP_GIT_SHA                                                107e70512b086e11cf3624de004a746da1bdf676
+#define GP_GIT_SHA_SHORT                                          107e705
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                        0
 #define GP_MACCORE_DIVERSITY_DIAGCNTRS
 #define GP_POOLMEM_DIVERSITY_MALLOC

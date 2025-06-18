@@ -288,6 +288,28 @@ gpHal_Result_t gpHal_BleStopEvent(rt_event_handle_t eventHandle)
         // If we stop an event, we should also clear any pending interrupt for this event
         GP_WB_WRITE_AK_IPC_CLR_RT2X_EVENT_PROCESSED_INTERRUPTS(1 << eventHandle);
         GP_WB_WRITE_AK_IPC_CLR_RT2X_LAST_CONN_EVENT_CNT_INTERRUPTS(1 << eventHandle);
+
+        // All low-priority interrupts are masked-off by the interrupt handler (gpHal_RadioInterruptsProcessIpcInterrupt)
+        // until the unmasked interrupts are processed by the main-loop after which they are masked-on again
+        // (gpHal_RadioInterruptsRestoreMasksAfterHandling).
+        // This function is also called by the high-priorty interrupt handler that handles connection
+        // creation. Clearing the interrupt here prevents the normal processing
+        // of the interrupt by the main-loop (hal_HandlePolledPlatformInterrupt) and the the restoring of
+        // the interrupt masks.
+        // This is problematic in case the APPUC goes into WFI (waiting for interrupt) state because it
+        // won't wake up for masked-off interrupts.
+        // Therefore we restore the masks here if there are no pending interrupts for other events.
+        // Since interrupt handler (gpHal_RadioInterruptsProcessIpcInterrupt) can disable masks concurrently
+        HAL_DISABLE_GLOBAL_INT();
+        if ((UInt16)0 == GP_WB_READ_AK_IPC_UNMASKED_RT2X_EVENT_PROCESSED_INTERRUPTS())
+        {
+            GP_WB_WRITE_AK_INT_CTRL_MASK_IPCRT2X_EVENT_PROCESSED_INTERRUPT(1);
+        }
+        if ((UInt16)0 == GP_WB_READ_AK_IPC_UNMASKED_RT2X_LAST_CONN_EVENT_CNT_INTERRUPTS())
+        {
+            GP_WB_WRITE_AK_INT_CTRL_MASK_IPCRT2X_LAST_CONN_EVENT_CNT_INTERRUPT(1);
+        }
+        HAL_ENABLE_GLOBAL_INT();
     }
 
     return result;

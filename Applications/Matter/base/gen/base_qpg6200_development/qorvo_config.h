@@ -37,7 +37,7 @@
 #define GP_VERSIONINFO_APP                                        base_qpg6200_development
 #define GP_VERSIONINFO_BASE_COMPS                                 0,0,0,0
 #define GP_VERSIONINFO_BLE_COMPS                                  0,0,0,0
-#define GP_VERSIONINFO_DATE                                       2025-05-22
+#define GP_VERSIONINFO_DATE                                       2025-06-17
 #define GP_VERSIONINFO_GLOBAL_VERSION                             0,0,0,0
 #define GP_VERSIONINFO_HOST                                       UNKNOWN
 #define GP_VERSIONINFO_PROJECT                                    P345_Matter_DK_Endnodes
@@ -205,7 +205,7 @@
  * Component: gpSched
  */
 
-#define GP_SCHED_EVENT_LIST_SIZE                                  32
+#define GP_SCHED_EVENT_LIST_SIZE                                  64
 
 /* Don't include the implementation for our mainloop MAIN_FUNCTION_NAME */
 #define GP_SCHED_EXTERNAL_MAIN

@@ -112,6 +112,9 @@ static UInt8 Pd_GetTxChannel(gpPd_Handle_t pdHandle);
 static UInt8 Pd_GetTxRetryCntr(gpPd_Handle_t pdHandle);
 static UInt8 Pd_GetTxCCACntr(gpPd_Handle_t pdHandle);
 static gpPd_Lqi_t Pd_GetTxAckLqi(gpPd_Handle_t pdHandle);
+static void Pd_SetTxAckLqi(gpPd_Handle_t pdHandle, gpPd_Lqi_t lqi);
+static gpPd_Rssi_t Pd_GetTxAckRssi(gpPd_Handle_t pdHandle);
+static void Pd_SetTxAckRssi(gpPd_Handle_t pdHandle, gpPd_Rssi_t rssi);
 
 /*****************************************************************************
  *                    Public Function Definitions
@@ -408,6 +411,24 @@ static UInt16* Pd_GetPhaseSamplesBuffer(gpPd_Handle_t pdHandle)
 static gpPd_Lqi_t Pd_GetTxAckLqi(gpPd_Handle_t pdHandle)
 {
     return gpHal_GetTxAckLQI(pdHandle);
+}
+
+static void Pd_SetTxAckLqi(gpPd_Handle_t pdHandle, gpPd_Lqi_t lqi)
+{
+    // Not to be overwritten in PBM
+    // Do Nothing
+}
+
+static gpPd_Rssi_t Pd_GetTxAckRssi(gpPd_Handle_t pdHandle)
+{
+    return gpHal_GetTxAckRSSI(pdHandle);
+}
+
+static void Pd_SetTxAckRssi(gpPd_Handle_t pdHandle, gpPd_Rssi_t rssi)
+{
+    // Not to be overwritten in PBM
+    // Do Nothing
+    // GP_ASSERT_DEV_EXT(false);
 }
 
 static UInt8 Pd_GetTxCCACntr(gpPd_Handle_t pdHandle)

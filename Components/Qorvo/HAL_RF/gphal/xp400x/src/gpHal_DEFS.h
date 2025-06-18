@@ -380,6 +380,9 @@ void gpHalMac_ApplyAckTransmitSettings(gpHal_SourceIdentifier_t srcId, UInt8 cha
 
 #endif //defined(GP_COMP_GPHAL_MAC)
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 /**
  * @brief Sets the availability of the 32kHz crystal.
  *
@@ -391,5 +394,8 @@ void gpHalMac_ApplyAckTransmitSettings(gpHal_SourceIdentifier_t srcId, UInt8 cha
  *                      - false: 32kHz crystal is not available.
  */
 void gpHal_Set32kHzCrystalAvailable(Bool available);
+#ifdef __cplusplus
+}
+#endif //__cplusplus
 
 #endif //_HAL_GP_DEFS_H_

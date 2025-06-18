@@ -205,6 +205,7 @@
 #define gpHci_OpCodeVsdLeReceiverTest_v3                                       0xFC28
 #define gpHci_OpCodeVsdEnableIsoTestModeFailedSduLogging                       0xFC29
 #define gpHci_OpCodeVsdEnablePeriodicRfCalibration                             0xFC2A
+#define gpHci_OpCodeVsdSetDirectTestModeTxData                                 0xFC2B
 #define gpHci_OpCodeUnknownOpCode                                              0xFCFF
 
 #endif //_GPHCI_OPCODES_H_
