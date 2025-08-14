@@ -299,7 +299,7 @@
  */
 
 #define GP_APP_DIVERSITY_SIGNED_BOOTLOADER
-#define GP_DIVERSITY_UPGRADE_IMAGE_USER_LICENSE_OFFSET            0xC000
+#define GP_DIVERSITY_BOOTLOADER_METADATA_OFFSET                   0x7000
 #define GP_UPGRADE_DIVERSITY_COMPRESSION
 
 /*
@@ -352,9 +352,9 @@
 #define GP_DIVERSITY_NR_OF_STACKS                                 2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
 #define GP_DIVERSITY_RT_SYSTEM_IN_FLASH_VERSION                   0
-#define GP_GIT_DESCRIBE                                           "107e70512b08"
-#define GP_GIT_SHA                                                107e70512b086e11cf3624de004a746da1bdf676
-#define GP_GIT_SHA_SHORT                                          107e705
+#define GP_GIT_DESCRIBE                                           "9fdcef4383a1"
+#define GP_GIT_SHA                                                9fdcef4383a14752cba69887d2a03ac15bd36699
+#define GP_GIT_SHA_SHORT                                          9fdcef4
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                        16
 #define GP_MACCORE_DIVERSITY_DIAGCNTRS
 #define GP_POOLMEM_DIVERSITY_MALLOC

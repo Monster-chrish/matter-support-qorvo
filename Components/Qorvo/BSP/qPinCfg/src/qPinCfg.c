@@ -46,8 +46,10 @@
 /*****************************************************************************
  *                    Variables Definitions
  *****************************************************************************/
+#if !defined(QPINCFG_EXTERNAL_INIT)
 static qDrvGPIO_t gpio;
 static const qDrvGPIO_Config_t cfg = Q_DRV_GPIO_CONFIG_DEFAULT;
+#endif // !QPINCFG_EXTERNAL_INIT
 static qDrvGPIO_Callbacks_t gpioCallback;
 
 #if defined(QPINCFG_UNUSED)

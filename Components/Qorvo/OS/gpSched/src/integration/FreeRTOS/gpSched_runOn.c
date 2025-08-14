@@ -77,7 +77,7 @@ static StaticSemaphore_t runOnFunctionMutexBuffer;
 /*****************************************************************************
  *                    External Function Prototypes
  *****************************************************************************/
-
+extern TaskHandle_t gpSched_GetTaskHandle(void);
 
 /*****************************************************************************
  *                    Static Function Definitions
@@ -119,22 +119,30 @@ void gpSched_RunOnInit(void)
 
 uint32_t gpSched_RunOn(gpSched_RunOnCallback_t externFunction, void* arg)
 {
-    runOnData_t runOnData = {
-        .fn = externFunction,
-        .arg = arg,
-        .status = 0,
-    };
-    // wait for function protect mutex lock
-    xSemaphoreTakeRecursive(runOnFunctionMutex, portMAX_DELAY);
-    // schedule function to run on scheduler task
-    gpSched_ScheduleEventArg(0, runOn_executor, &runOnData);
-    // wait for mutex function done
-    xSemaphoreTake(runOnDoneMutex, portMAX_DELAY);
-    // wait for semaphore main loop reached
-    xSemaphoreTake(mainLoopReachedSemaphore, portMAX_DELAY);
-    // function finish mutex unlock
-    xSemaphoreGiveRecursive(runOnFunctionMutex);
-    return runOnData.status;
+    if(xTaskGetCurrentTaskHandle() == gpSched_GetTaskHandle())
+    {
+        // allow immediate execution if we are already in the gpSched
+        return externFunction(arg);
+    }
+    else
+    {
+        runOnData_t runOnData = {
+            .fn = externFunction,
+            .arg = arg,
+            .status = 0,
+        };
+        // wait for function protect mutex lock
+        xSemaphoreTakeRecursive(runOnFunctionMutex, portMAX_DELAY);
+        // schedule function to run on scheduler task
+        gpSched_ScheduleEventArg(0, runOn_executor, &runOnData);
+        // wait for mutex function done
+        xSemaphoreTake(runOnDoneMutex, portMAX_DELAY);
+        // wait for semaphore main loop reached
+        xSemaphoreTake(mainLoopReachedSemaphore, portMAX_DELAY);
+        // function finish mutex unlock
+        xSemaphoreGiveRecursive(runOnFunctionMutex);
+        return runOnData.status;
+    }
 }
 
 void gpSched_RunOnMainLoopReached(void)

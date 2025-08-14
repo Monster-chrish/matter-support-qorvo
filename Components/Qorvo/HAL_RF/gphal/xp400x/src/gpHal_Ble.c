@@ -162,6 +162,7 @@ GP_COMPILE_TIME_VERIFY(GP_HAL_BLE_EXT_SCAN_INFO_SIZE >= GP_WB_SCAN_EXT_INFO_SIZE
 COMPILER_ALIGNED(GP_WB_MAX_MEMBER_SIZE) UInt8 gpHal_Ble_ExtScanInfoMemory[GP_HAL_BLE_EXT_SCAN_INFO_SIZE] LINKER_SECTION(".rt_fast_ram");
 #define GP_HAL_BLE_EXT_SCAN_INFO_START               GP_HAL_PHYSICAL_TO_ARM((UIntPtr)&gpHal_Ble_ExtScanInfoMemory[0])
 
+
 // context for callbacks
 static gpHal_BleCallbacks_t gpHal_BleCallbacks;
 
@@ -2739,3 +2740,4 @@ gpHal_Result_t gpHal_BleUpdateChannelMap(UInt8 connId, UInt16 newChannelMapPtr)
 
     return result;
 }
+

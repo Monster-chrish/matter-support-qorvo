@@ -3344,6 +3344,24 @@
           GP_WB_WRITE_U8(GP_WB_BLE_MGR_CURRENT_BLE_CHANNEL_ADDRESS, (val)); \
         } while (0)
 
+
+/* pointer to the status of connected devices */
+#define GP_WB_READ_BLE_MGR_CONN_STATUS_BASE_PTR() \
+        GP_WB_READ_U16(GP_WB_BLE_MGR_CONN_STATUS_BASE_PTR_ADDRESS)
+
+#define GP_WB_WRITE_BLE_MGR_CONN_STATUS_BASE_PTR(val) do { \
+          GP_WB_WRITE_U16(GP_WB_BLE_MGR_CONN_STATUS_BASE_PTR_ADDRESS, (val)); \
+        } while (0)
+
+
+/* number of llcp connections */
+#define GP_WB_READ_BLE_MGR_NR_CONNECTIONS() \
+        GP_WB_READ_U8(GP_WB_BLE_MGR_NR_CONNECTIONS_ADDRESS)
+
+#define GP_WB_WRITE_BLE_MGR_NR_CONNECTIONS(val) do { \
+          GP_WB_WRITE_U8(GP_WB_BLE_MGR_NR_CONNECTIONS_ADDRESS, (val)); \
+        } while (0)
+
 /***************************
  * regmap: blefilt
  ***************************/
@@ -20256,6 +20274,39 @@
 #define GP_WB_WRITE_CONN_EV_INFO_T_ANCHOR_POINT_LAST_RX_EVENT(offset, val) do { \
           GP_WB_CHECK_OFFSET_CONN_EV_INFO(offset); \
           GP_WB_WRITE_U32((offset) + GP_WB_CONN_EV_INFO_T_ANCHOR_POINT_LAST_RX_EVENT_ADDRESS, (val)); \
+        } while (0)
+
+/***************************
+ * regmap: conn_status_info
+ ***************************/
+
+/* peer address */
+#define GP_WB_READ_CONN_STATUS_INFO_PEER_ADDRESS(offset) \
+        GP_WB_READ_U48((offset) + GP_WB_CONN_STATUS_INFO_PEER_ADDRESS_ADDRESS)
+
+#define GP_WB_WRITE_CONN_STATUS_INFO_PEER_ADDRESS(offset, val) do { \
+          GP_WB_CHECK_OFFSET_CONN_STATUS_INFO(offset); \
+          GP_WB_WRITE_U48((offset) + GP_WB_CONN_STATUS_INFO_PEER_ADDRESS_ADDRESS, (val)); \
+        } while (0)
+
+
+/* connection status */
+#define GP_WB_READ_CONN_STATUS_INFO_STATUS(offset) \
+        GP_WB_READ_U8((offset) + GP_WB_CONN_STATUS_INFO_STATUS_ADDRESS)
+
+#define GP_WB_WRITE_CONN_STATUS_INFO_STATUS(offset, val) do { \
+          GP_WB_CHECK_OFFSET_CONN_STATUS_INFO(offset); \
+          GP_WB_WRITE_U8((offset) + GP_WB_CONN_STATUS_INFO_STATUS_ADDRESS, (val)); \
+        } while (0)
+
+
+/* peer_addr_type */
+#define GP_WB_READ_CONN_STATUS_INFO_PEER_ADDRESS_TYPE(offset) \
+        GP_WB_READ_U8((offset) + GP_WB_CONN_STATUS_INFO_PEER_ADDRESS_TYPE_ADDRESS)
+
+#define GP_WB_WRITE_CONN_STATUS_INFO_PEER_ADDRESS_TYPE(offset, val) do { \
+          GP_WB_CHECK_OFFSET_CONN_STATUS_INFO(offset); \
+          GP_WB_WRITE_U8((offset) + GP_WB_CONN_STATUS_INFO_PEER_ADDRESS_TYPE_ADDRESS, (val)); \
         } while (0)
 
 /***************************

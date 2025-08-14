@@ -143,13 +143,52 @@ typedef uint8_t core_enum_t;
 #define GP_WB_ENUM_STANDBY_POWER_MODE_NOCHANGE 0xF
 #define GP_WB_ENUM_ACTIVE_POWER_MODE_NOCHANGE  0xF
 
-#define OTP_QORVO_SM_APPUC_SECURE_BOOT_ENABLE_MASK          (0b111 << 0)
-#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_ENABLE_MASK         (0b111 << 6)
-#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_ANY_ENABLE_MASK     (0b1 << 8)
-#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_NIDEN_ENABLE_MASK   (0b1 << 7)
-#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_DBGEN_ENABLE_MASK   (0b1 << 6)
-#define OTP_QORVO_SM_APPUC_DEBUG_DISABLE_MASK               (0b111 << 3)
-#define OTP_QORVO_SM_APPUC_PROGRAMMING_DISABLE_MASK         (0b111 << 9)
+// Secure boot enable field (3 bits at position 0)
+// If set, APPUC Secure Boot is enabled
+#define OTP_QORVO_SM_APPUC_SECURE_BOOT_ENABLE_SET_VALUE (0b111)
+#define OTP_QORVO_SM_APPUC_SECURE_BOOT_ENABLE_SHIFT     (0)
+
+// Debug disable field (3 bits at position 3)
+// If set, debug mode is disabled
+#define OTP_QORVO_SM_APPUC_DEBUG_DISABLE_SET_VALUE (0b111)
+#define OTP_QORVO_SM_APPUC_DEBUG_DISABLE_SHIFT     (3)
+
+// Secure debug DBGEN enable field (1 bit at position 6)
+// If set, Secure Debug is enabled
+#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_DBGEN_ENABLE_SET_VALUE (0b1)
+#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_DBGEN_ENABLE_SHIFT     (6)
+
+// Secure debug NIDEN enable field (1 bit at position 7)
+// If set, the Non-Invasive Debug Enable (NIDEN) is enabled
+#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_NIDEN_ENABLE_SET_VALUE (0b1)
+#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_NIDEN_ENABLE_SHIFT     (7)
+
+// Secure debug ANY enable field (1 bit at position 8)
+// If set, one or two of the NIDEN/DBGEN bits are enabled
+#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_ANY_ENABLE_SET_VALUE (0b1)
+#define OTP_QORVO_SM_APPUC_SECURE_DEBUG_ANY_ENABLE_SHIFT     (8)
+
+// Programming disable field (3 bits at position 12)
+// If set, SE_ROMPROGR is disabled
+#define OTP_QORVO_SM_APPUC_PROGRAMMING_DISABLE_SET_VALUE (0b111)
+#define OTP_QORVO_SM_APPUC_PROGRAMMING_DISABLE_SHIFT     (12)
+
+// ROM PUF inhibit retries field (3 bits at position 15)
+// If set, ROM PUF will not retry on PUF errors
+#define OTP_QORVO_SM_ROM_PUF_INHIBIT_RETRIES_SET_VALUE (0b111)
+#define OTP_QORVO_SM_ROM_PUF_INHIBIT_RETRIES_SHIFT     (15)
+
+// Diagnostic mode disable field (3 bits at position 18)
+// If set, diagnostic mode is disabled
+#define OTP_QORVO_SM_DIAGNOSTIC_MODE_DISABLE_SET_VALUE (0b111)
+#define OTP_QORVO_SM_DIAGNOSTIC_MODE_DISABLE_SHIFT     (18)
+
+/** @brief Checks if a specific security option is set in the Qorvo SM configuration word.
+ *        Usage: SM_OPTION_IS_SET(config, OPTION) returns true if the OPTION is set in config.
+ */
+#define SM_OPTION_IS_SET(QORVO_SM_CONFIG, OPTION)                                                                      \
+    (((QORVO_SM_CONFIG & (OTP_QORVO_SM_##OPTION##_SET_VALUE << OTP_QORVO_SM_##OPTION##_SHIFT)) >>                      \
+      OTP_QORVO_SM_##OPTION##_SHIFT) == OTP_QORVO_SM_##OPTION##_SET_VALUE)
 
 #define PROVISIONING_RESULT_ROLE_MASK 0x80
 #define PROVISIONING_RESULT_ROLE_CM   0x00
@@ -345,7 +384,8 @@ uint32_t esec_get_power_mode(power_mode_t* power_mode);
 /** @brief  Read SEUC SM qorvo_config.
  *
  *  @param  qorvo_config - pointer to location to store configuration in.
- *          use the OTP_QORVO_SM_APPUC_* masks to extract the configuration.
+ *          use the OTP_QORVO_SM_* masks to extract the configuration or SM_OPTION_IS_SET
+ *          to easily determine if a specific option is set.
  *
  *  @return ESEC_OKAY if success, error code otherwise (see esec_errors.h)
  **/
@@ -402,5 +442,15 @@ uint32_t esec_get_tamper_levels(uint32_t* tamper_levels, uint8_t number_of_words
  * @return  ESEC_OKAY if no error
  */
 uint32_t esec_apply_sm_bundle(uint32_t bundle_address, uint32_t* result);
+
+/**
+ * @brief Acquires the mutex for communication with the SE.
+ */
+void esec_acquire_mutex(void);
+
+/**
+ * @brief Releases the mutex for communication with the SE.
+ */
+void esec_release_mutex(void);
 
 #endif

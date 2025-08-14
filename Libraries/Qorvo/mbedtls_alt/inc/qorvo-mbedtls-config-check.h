@@ -51,3 +51,7 @@
 #if defined(OPENTHREAD_CONFIG_BORDER_AGENT_ENABLE) && VERIFY_CONFIG(BORDER_AGENT)
 #error "MbedTls configuration mismatch: OPENTHREAD_CONFIG_BORDER_AGENT_ENABLE not supported"
 #endif
+
+#if defined(OPENTHREAD_CONFIG_BLE_TCAT_ENABLE) && VERIFY_CONFIG(BLE_TCAT)
+#error "MbedTls configuration mismatch: OPENTHREAD_CONFIG_BLE_TCAT_ENABLE not supported"
+#endif

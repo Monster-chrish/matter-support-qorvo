@@ -67,7 +67,7 @@
 #define FLASH_READ_UINT32(address)                                                                                     \
     ({                                                                                                                 \
         UInt32 ret;                                                                                                    \
-        flash_read_rom(address, (UInt8*)&ret, 4);                                                                      \
+        gpHal_NVMRead((NvmPtr)address, 4, (UInt8*)&ret);                                                               \
         ret;                                                                                                           \
     })
 #else
@@ -81,11 +81,6 @@
 /*****************************************************************************
  *                    Dependencies on external functions
  *****************************************************************************/
-
-#ifdef GP_COMP_CHIPEMU
-extern UInt16 flash_read_rom(UInt32 address, UInt8* data, UInt16 length_8);
-extern UInt16 flash_read_rom_info_page(UInt32 address, UInt8* data, UInt16 length_8);
-#endif // GP_COMP_CHIPEMU
 
 /*****************************************************************************
  *                    Static Function Definitions
@@ -112,24 +107,26 @@ static gpHal_FlashError_t gpHal_FlashVerify(FlashPtr address, UInt32* data, UInt
     ret = MEMCMP((UInt32*)address, data, length_32 * 4) ? gpHal_FlashError_VerifyFailure : gpHal_FlashError_Success;
 #else
     {
-        UInt32 rb[FLASH_PAGE_SIZE / 4];
+        UInt32 rb[FLASH_PAGE_SIZE / 4] = {0};
         UInt8 *bp, *dp;
         bp = (UInt8*)rb;
         dp = (UInt8*)data;
 
-        // Need to give the lenght in bytes to flash_read_rom
-        flash_read_rom(address, bp, length_32 * 4);
+        // Need to give the length in bytes to flash_read_rom -> *4
+        gpHal_NVMRead((NvmPtr)address, (UInt32)length_32 * 4, (UInt8*)bp);
 
-        if(!MEMCMP(bp, dp, length_32 * 4)) // need to compare ALL bytes !! (lenght in bytes)
+        if(!MEMCMP(bp, dp, length_32 * 4)) // need to compare ALL bytes !! (length in bytes)
         {
             ret = gpHal_FlashError_Success;
         }
         else
         {
+            GP_LOG_SYSTEM_PRINTF("ERROR. Flash: verify failure", 0);
             UInt16 t;
             for(t = 0; t < length_32; t++)
             {
-                GP_LOG_PRINTF("Unexp. %lx", 0, (unsigned long)rb[t]);
+                GP_LOG_SYSTEM_PRINTF("Unexp.bp %lx", 0, (unsigned long)bp[t]);
+                GP_LOG_SYSTEM_PRINTF("Unexp.dp %lx", 0, (unsigned long)dp[t]);
             }
             ret = gpHal_FlashError_VerifyFailure;
         }
@@ -162,7 +159,7 @@ static gpHal_FlashError_t gpHal_FlashUnlock(FlashPtr sectorAddress)
 
 void gpHal_FlashInit(void){
 #ifdef GP_COMP_CHIPEMU
-#else
+// chip emu variant of NVM init to be defined...
 #endif
 }
 
@@ -192,7 +189,7 @@ gpHal_FlashError_t gpHal_FlashBlankCheck(FlashPtr address, UInt16 numUInt32)
 gpHal_FlashError_t gpHal_FlashRead(FlashPtr address, UInt16 numBytes, UInt8* data)
 {
 #ifdef GP_COMP_CHIPEMU
-    return flash_read_rom(address, data, numBytes);
+    return gpHal_NVMRead((NvmPtr)address, (UInt32)numBytes, (UInt8*)data);
 #else
     MEMCPY(data, (const void*)address, numBytes);
     return gpHal_FlashError_Success;
@@ -227,11 +224,20 @@ gpHal_FlashError_t gpHal_FlashEraseSectorNoVerify(FlashPtr sectorAddress)
         return gpHal_FlashError_UnalignedAddress;
     }
 
+    /* acquire the mutex briefly, to make sure no other tasks are calling SE mailbox commands */
+#if !defined(GP_COMP_CHIPEMU)
+    hal_SEMailbox_MutexAcquire();
+#endif // !GP_COMP_CHIPEMU
 #ifdef GP_DIVERSITY_FREERTOS
     taskENTER_CRITICAL();
 #else
     HAL_DISABLE_GLOBAL_INT();
 #endif
+    /* since interrupts are disabled, the mutex is no langer needed and needs to be released */
+    /* because the esecure code will want to acquire it next. */
+#if !defined(GP_COMP_CHIPEMU)
+    hal_SEMailbox_MutexRelease();
+#endif // !GP_COMP_CHIPEMU
 
 #if !defined(GP_COMP_CHIPEMU)
 #if defined(GP_HAL_DIVERSITY_INCLUDE_IPC) /* some unit tests do not include the IPC mechanism */
@@ -330,11 +336,20 @@ gpHal_FlashError_t gpHal_FlashWriteNoVerify(FlashPtr address, UInt16 numWord, UI
         return gpHal_FlashError_UnalignedAddress;
     }
 
+    /* acquire the mutex briefly, to make sure no other tasks are calling SE mailbox commands */
+#if !defined(GP_COMP_CHIPEMU)
+    hal_SEMailbox_MutexAcquire();
+#endif // !GP_COMP_CHIPEMU
 #ifdef GP_DIVERSITY_FREERTOS
     taskENTER_CRITICAL();
 #else
     HAL_DISABLE_GLOBAL_INT();
 #endif
+    /* since interrupts are disabled, the mutex is no langer needed and needs to be released */
+    /* because the esecure code will want to acquire it next. */
+#if !defined(GP_COMP_CHIPEMU)
+    hal_SEMailbox_MutexRelease();
+#endif // !GP_COMP_CHIPEMU
 
 #if !defined(GP_COMP_CHIPEMU)
 #if defined(GP_HAL_DIVERSITY_INCLUDE_IPC)
@@ -400,6 +415,7 @@ gpHal_FlashError_t gpHal_FlashWriteNoVerify(FlashPtr address, UInt16 numWord, UI
 gpHal_FlashError_t gpHal_FlashWrite(FlashPtr address, UInt16 numWord, UInt32* data)
 {
     gpHal_FlashError_t ret = gpHal_FlashWriteNoVerify(address, numWord, data);
+
     if(ret == gpHal_FlashError_Success)
     {
         ret = gpHal_FlashVerify(address, data, numWord);

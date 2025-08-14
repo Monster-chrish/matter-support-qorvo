@@ -89,8 +89,8 @@
  */
 
 #define GP_DIVERSITY_APP_LICENSE_BASED_BOOT
-#define GP_DIVERSITY_FLASH_APP_START_OFFSET                0xC400
-#define GP_DIVERSITY_UPGRADE_IMAGE_USER_LICENSE_OFFSET     0xC000
+#define GP_DIVERSITY_BOOTLOADER_METADATA_OFFSET            0x7000
+#define GP_DIVERSITY_FLASH_APP_START_OFFSET                0x7400
 #define GP_UPGRADE_DIVERSITY_COMPRESSION
 
 /*
@@ -104,7 +104,6 @@
  */
 
 #define GP_BSP_CONTROL_WDT_TIMER
-#define GP_DIVERSITY_FLASH_BL_SIZE                         0x8000
 #define GP_HAL_NVM_APPUC_OFFSET                            77824
 #define GP_KX_FLASH_SIZE                                   2048
 #define GP_KX_SYSRAM_SIZE                                  32
@@ -124,9 +123,9 @@
 #define GP_DIVERSITY_GPHAL_XP4002
 #define GP_DIVERSITY_KEEP_NRT_IN_FLASH
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
-#define GP_GIT_DESCRIBE                                    "107e70512b08"
-#define GP_GIT_SHA                                         107e70512b086e11cf3624de004a746da1bdf676
-#define GP_GIT_SHA_SHORT                                   107e705
+#define GP_GIT_DESCRIBE                                    "9fdcef4383a1"
+#define GP_GIT_SHA                                         9fdcef4383a14752cba69887d2a03ac15bd36699
+#define GP_GIT_SHA_SHORT                                   9fdcef4
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                 0
 
 #endif //_QORVO_INTERNALS_H_

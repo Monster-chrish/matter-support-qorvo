@@ -57,7 +57,7 @@
 extern const UInt32 appImageLowerFlashStart;
 
 #if defined(GP_UPGRADE_DIVERSITY_USE_EXTSTORAGE) || defined(GP_UPGRADE_DIVERSITY_COMPRESSION)
-extern UInt32 upgrade_image_user_license_start__;
+extern UInt32 bootloader_metadata_start__;
 #endif // GP_UPGRADE_DIVERSITY_USE_EXTSTORAGE || GP_UPGRADE_DIVERSITY_COMPRESSION
 
 #if defined(GP_DIVERSITY_GPHAL_XP4002)
@@ -100,7 +100,7 @@ static gpUpgrade_Status_t Upgrade_InstallImage()
     UInt32 section2Offset;
     UInt32 section2Size;
 
-    const UInt32 externalUserLicenseAddr = (UInt32)&upgrade_image_user_license_start__;
+    const UInt32 externalUserLicenseAddr = (UInt32)&bootloader_metadata_start__;
 
     gpHal_FlashRead(externalUserLicenseAddr + EXTENDED_USER_LICENSE_SECTION_1_START_ADDRESS_OFFSET_OFFSET, sizeof(UInt32), (UInt8*)&section1Offset);
     gpHal_FlashRead(externalUserLicenseAddr + EXTENDED_USER_LICENSE_SECTION_1_SIZE_OFFSET, sizeof(UInt32), (UInt8*)&section1Size);
@@ -188,7 +188,7 @@ static gpUpgrade_Status_t Upgrade_InstallImage()
 #endif
     gpHal_FlashError_t res = gpHal_FlashError_Success;
 
-    const UInt32 compressedUserLicenseAddr = (UInt32)&upgrade_image_user_license_start__;
+    const UInt32 compressedUserLicenseAddr = (UInt32)&bootloader_metadata_start__;
 
     // FIXME: return specific read error
     res = gpHal_FlashRead(compressedUserLicenseAddr + EXTENDED_USER_LICENSE_SECTION_1_START_ADDRESS_OFFSET_OFFSET, sizeof(UInt32), (UInt8*)&comprSection1Offset);
@@ -349,10 +349,10 @@ gpUpgrade_ImagePending_t gpUpgrade_PendingImageType(void)
 
 #if   defined(GP_UPGRADE_DIVERSITY_USE_EXTSTORAGE) || defined(GP_UPGRADE_DIVERSITY_COMPRESSION)
     /* The user license of the external image is copied to internal flash */
-    const UInt32 appImageUpperFlashStart = (UInt32)&upgrade_image_user_license_start__;
+    const UInt32 appImageUpperFlashStart = (UInt32)&bootloader_metadata_start__;
 #endif
 #if defined(GP_DIVERSITY_APPUC_FW_HEADER)
-    gpHal_FlashRead(appImageUpperFlashStart + BOOTLOADER_MAILBOX_OTA_ADDRESS_OFFSET, sizeof(lowerFlashAppLoadedMW),
+    gpHal_FlashRead(appImageUpperFlashStart + BOOTLOADER_METADATA_OTA_ADDRESS_OFFSET, sizeof(lowerFlashAppLoadedMW),
                     (UInt8*)&lowerFlashAppLoadedMW);
     if(lowerFlashAppLoadedMW == 0)
     {
@@ -401,13 +401,13 @@ gpUpgrade_Status_t gpUpgrade_AppLicenseInstallImage(void)
     UInt32 otaAddress;
     UInt32 comprSection1Addr, comprSection1Size;
     UInt32* OtaFirmwareHeader;
-    UInt32 bootloaderMailboxAddress = (UInt32)&upgrade_image_user_license_start__;
+    UInt32 bootloaderMetadataAddress = (UInt32)&bootloader_metadata_start__;
     gpHal_FlashError_t res = gpHal_FlashError_Success;
 #if defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
     uint32_t appVppAddr;
 #endif
 
-    res = gpHal_FlashRead(bootloaderMailboxAddress + BOOTLOADER_MAILBOX_OTA_ADDRESS_OFFSET, sizeof(otaAddress),
+    res = gpHal_FlashRead(bootloaderMetadataAddress + BOOTLOADER_METADATA_OTA_ADDRESS_OFFSET, sizeof(otaAddress),
                           (UInt8*)&otaAddress);
     if(res != gpHal_FlashError_Success)
     {
@@ -417,7 +417,7 @@ gpUpgrade_Status_t gpUpgrade_AppLicenseInstallImage(void)
     OtaFirmwareHeader = (UInt32*)otaAddress;
 
 #if defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
-    res = gpHal_FlashRead(bootloaderMailboxAddress + BOOTLOADER_MAILBOX_BOOT_ADDRESS_OFFSET, sizeof(UInt32),
+    res = gpHal_FlashRead(bootloaderMetadataAddress + BOOTLOADER_METADATA_BOOT_ADDRESS_OFFSET, sizeof(UInt32),
                           (UInt8*)&appVppAddr);
     if(res != gpHal_FlashError_Success)
     {
@@ -486,7 +486,7 @@ gpUpgrade_Status_t gpUpgrade_AppLicenseInstallImage(void)
     gpUpgrade_Status_t status;
 
     /* The user license of the external image is copied to internal flash */
-    const UInt32 appImageUpperFlashStart = (UInt32)&upgrade_image_user_license_start__;
+    const UInt32 appImageUpperFlashStart = (UInt32)&bootloader_metadata_start__;
     UInt32 upperFlashAppCrc;
 
     gpHal_FlashRead(appImageUpperFlashStart + USER_LICENSE_CRC_VALUE_OFFSET, sizeof(UInt32), (UInt8*)&upperFlashAppCrc);

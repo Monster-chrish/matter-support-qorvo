@@ -498,6 +498,9 @@ qResult_t qDrvSPIM_Transfer(const qDrvSPIM_t* pInstance, const qDrvSPIM_Transfer
     pCb->txPos = 0;
     pCb->rxPos = 0;
 
+    qRegSPIM_RxDataGet(pInstance->baseAddr);
+    qRegSPIM_IRQRxOverrunClr(pInstance->baseAddr);
+
     if(pCb->transferMode == qDrvSPIM_TransferModeDMA)
     {
         qResult_t res;
@@ -514,17 +517,50 @@ qResult_t qDrvSPIM_Transfer(const qDrvSPIM_t* pInstance, const qDrvSPIM_Transfer
 
         if(pCb->transfer.rxLen)
         {
-            qRegSPIM_RxDataGet(pInstance->baseAddr);
-            qRegSPIM_IRQRxOverrunClr(pInstance->baseAddr);
+            if(pCb->transfer.rxLen > 1UL)
+            {
+                res = qDrvDMA_BufferSet(pCb->dmaRxChannel, (void*)pCb->transfer.rxBuf,
+                                        pCb->transfer.rxLen + ((pCb->transfer.rxLen == 1UL) ? 1UL : 0UL));
+                if(res != Q_OK)
+                {
+                    return res;
+                }
 
-            res = qDrvDMA_BufferSet(pCb->dmaRxChannel, (void*)pCb->transfer.rxBuf,
-                                    pCb->transfer.rxLen + ((pCb->transfer.rxLen == 1UL) ? 1UL : 0UL));
+                res = qDrvDMA_ChannelEnable(pCb->dmaRxChannel, 0);
+                if(res != Q_OK)
+                {
+                    return res;
+                }
+            }
+            else
+            {
+                /* use interrupt mode iso DMA for 1 byte transfers */
+                pCb->rxPos = 0;
+                qRegIntCtrl_EventIRQEnable(pCData->irqn, (1UL << qRegSPIM_IrqRxNotEmpty), 0);
+            }
+        }
+        else
+        {
+            /* If RX buffer is not set, then only transmit is expected. */
+            /* Even if no rx is expected, we still count the rx bytes, since the only the last rx interrupt
+             * guarantees that the SPI transfer is complete. */
+            pCb->rxPos = 0;
+            qRegIntCtrl_EventIRQEnable(pCData->irqn, (1UL << qRegSPIM_IrqRxNotEmpty), 0);
+        }
+
+        if(pCb->transfer.txLen > 1UL)
+        {
+            res = qDrvDMA_BufferSet(pCb->dmaTxChannel, txBuffer, txBufferLen + ((txBufferLen == 1UL) ? 1UL : 0UL));
             if(res != Q_OK)
             {
                 return res;
             }
-
-            res = qDrvDMA_ChannelEnable(pCb->dmaRxChannel, 0);
+            res = qDrvDMA_Advance(pCb->dmaTxChannel, pCb->transfer.txLen);
+            if(res != Q_OK)
+            {
+                return res;
+            }
+            res = qDrvDMA_ChannelEnable(pCb->dmaTxChannel, 0);
             if(res != Q_OK)
             {
                 return res;
@@ -532,24 +568,14 @@ qResult_t qDrvSPIM_Transfer(const qDrvSPIM_t* pInstance, const qDrvSPIM_Transfer
         }
         else
         {
-            /* If RX buffer is not set, then only transmit is expected. */
-            pCb->dmaRxDone = true;
-        }
-
-        res = qDrvDMA_BufferSet(pCb->dmaTxChannel, txBuffer, txBufferLen + ((txBufferLen == 1UL) ? 1UL : 0UL));
-        if(res != Q_OK)
-        {
-            return res;
-        }
-        res = qDrvDMA_Advance(pCb->dmaTxChannel, pCb->transfer.txLen);
-        if(res != Q_OK)
-        {
-            return res;
-        }
-        res = qDrvDMA_ChannelEnable(pCb->dmaTxChannel, 0);
-        if(res != Q_OK)
-        {
-            return res;
+            pCb->dmaTxDone = true;
+            qRegSPIM_TxDataSet(pInstance->baseAddr, pCb->transfer.txBuf[0]);
+            // We only want to receive a single interrupt when the transfer is done, so we only enable not busy
+            // interrupt, when the there is no RX data to be received within the same transaction.
+            if(pCb->transfer.rxLen == 0)
+            {
+                qRegIntCtrl_EventIRQEnable(pCData->irqn, (1UL << qRegSPIM_IrqNotBusy), 0);
+            }
         }
     }
     else if(pCb->transferMode == qDrvSPIM_TransferModeInterrupt)
@@ -659,7 +685,12 @@ static void qDrvSPIM_IRQHandler(const qDrvSPIM_t* const pInstance)
     {
         /* End of transaction in DMA mode. */
         qRegIntCtrl_EventIRQDisable(pCData->irqn, (1UL << qRegSPIM_IrqNotBusy), 0);
-
+    }
+    if(((maskedEvents & (1UL << qRegSPIM_IrqRxNotEmpty)) || (maskedEvents & (1UL << qRegSPIM_IrqNotBusy))) &&
+       (pCb->transferMode == qDrvSPIM_TransferModeDMA))
+    {
+        /* End of transaction in DMA mode. */
+        /* EventIrq was already disabled in an if-statement above. */
         callCb(pInstance);
     }
 }

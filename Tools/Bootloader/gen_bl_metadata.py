@@ -3,18 +3,20 @@
 import sys
 from intelhex import IntelHex
 
-BOOTLOADER_MAILBOX_BOOT_ADDRESS_OFFSET = (4)
+BOOTLOADER_METADATA_BOOT_ADDRESS_OFFSET = (4)
 
 
 def gen_bl_metadata(argv):
     output_hex = argv[0]
 
+    argv[1:] = [int(arg, 16) if arg.startswith("0x") else int(arg) for arg in argv[1:]]
+
     app_address = int(argv[1])
-    upgrade_image_user_license_addr = int(argv[2])
+    bootloader_metadata_addr = int(argv[2])
 
     intel_hex = IntelHex()
     intel_hex.frombytes(app_address.to_bytes(4, 'little'),
-                        offset=upgrade_image_user_license_addr + BOOTLOADER_MAILBOX_BOOT_ADDRESS_OFFSET)
+                        offset=bootloader_metadata_addr + BOOTLOADER_METADATA_BOOT_ADDRESS_OFFSET)
     intel_hex.tofile(output_hex, format='hex')
 
 

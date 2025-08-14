@@ -1215,10 +1215,7 @@ gpHal_SleepClockMeasurementStatus_t gpHal_GetMeasuredSleepClockFrequency(gpHal_S
         }
         case gpHal_SleepMode32kHz:
         {
-            if(gpHal_32kHzCrystalAvailable())
-            {
-                status = gpHalEs_Get32kHzBenchmarkStatus();
-            }
+            status = gpHalEs_Get32kHzBenchmarkStatus();
             benchmarkValue = gpHal_SleepMode32kHz_stable_benchmark;
             noOfLpTicks = (1 << GP_HAL_ES_BENCHMARK_POWER_XTAL);
             break;

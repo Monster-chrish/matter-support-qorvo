@@ -106,7 +106,6 @@ typedef struct {
  *****************************************************************************/
 
 static Ble_LlcpLinkContext_t Ble_LinkInfo[BLE_LLCP_MAX_NR_OF_CONNECTIONS];
-
 static Ble_LlcpGlobalContext Ble_GlobalContext;
 
 #ifdef GP_DIVERSITY_DEVELOPMENT
@@ -800,6 +799,7 @@ void gpBleLlcp_Init(gpHal_BleCallbacks_t* pCallbacks)
         Ble_LinkInfo[i].channelMapHandleNext = GPBLECHANNELMAPMANAGER_HANDLE_INVALID;
     }
 
+
 }
 
 void gpBleLlcp_Reset(Bool firstReset)
@@ -892,6 +892,7 @@ gpHci_Result_t gpBleLlcp_AllocateConnectionSlave(BtDeviceAddress_t* pPeerAddress
 
     Ble_GlobalContext.nrOfSlaveConnections++;
     pContext->connectionStatus = gpBleLlcp_ConnectionStatus_Connecting;
+
     *pConnId =  pContext->connId;
 
     return gpHci_ResultSuccess;

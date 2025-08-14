@@ -252,6 +252,11 @@ void vPortSuppressTicksAndSleep(TickType_t xExpectedIdleTime)
  *                    Public Function Definitions
  *****************************************************************************/
 
+TaskHandle_t gpSched_GetTaskHandle(void)
+{
+    return gpSched_TaskHandle;
+}
+
 /* This function can be called either from interrupt context (handler mode)
  * or thread context (thread mode) to signal to gpSched task. This function
  * internally takes care of either sending signal to task using xTaskNotifyFromISR()

@@ -163,9 +163,18 @@ UInt32 hal_SEMailbox_SetAkumaClkFreq(uint8_t clk_freq_enum);
  */
 UInt32 hal_SeMailboxAesCmacGenerate(UInt8* pMac, UInt8* pKey, UInt8 dataLength, UInt8* pData);
 
+/**
+ * @brief Acquires the mutex for communication with the SE.
+ */
+void hal_SEMailbox_MutexAcquire(void);
+
+/**
+ * @brief Releases the mutex for communication with the SE.
+ */
+void hal_SEMailbox_MutexRelease(void);
+
 #ifdef __cplusplus
 }
 #endif
 
 #endif // _HAL_SEMAILBOX_H_
-

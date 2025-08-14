@@ -112,9 +112,6 @@ static bool qvCHIP_isBleInitiated = false;
 #define CHIPOBLESRV_START_HDL 0x1000
 #define CHIPOBLESRV_END_HDL   (HDL_CHIPOBLE_SRV_MAX - 1)
 
-/*!< \brief RunOn API success return value */
-#define RUNON_STATUS_OK (0)
-
 /*!< \brief Definition of CHIP over BLE service handle values */
 enum {
     CHIPOBLE_SVC_HDL = CHIPOBLESRV_START_HDL, /* CHIPoBLE service declaration */
@@ -637,14 +634,14 @@ static uint32_t qvCHIP_BleCloseConnection_Internal(void* arg)
     if(conId > DM_CONN_MAX || conId == DM_CONN_ID_NONE)
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_INVALID_ARGUMENT;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     DmConnClose(DM_CLIENT_ID_APP, (dmConnId_t)conId, HCI_ERR_REMOTE_TERMINATED);
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleCloseConnection(uint16_t conId)
@@ -654,9 +651,7 @@ qvStatus_t qvCHIP_BleCloseConnection(uint16_t conId)
         .outParam = QV_STATUS_WRONG_STATE,
     };
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleCloseConnection_Internal, (void*)&param);
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
+    gpSched_RunOn(qvCHIP_BleCloseConnection_Internal, (void*)&param);
 
     return param.outParam;
 }
@@ -689,14 +684,14 @@ static uint32_t qvCHIP_BleSendIndication_Internal(void* arg)
     if(conId > DM_CONN_MAX || conId == DM_CONN_ID_NONE || NULL == data)
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_INVALID_ARGUMENT;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     AttsHandleValueInd((dmConnId_t)conId, handle, length, data);
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleSendIndication(uint16_t conId, uint16_t handle, uint16_t length, uint8_t* data)
@@ -709,9 +704,7 @@ qvStatus_t qvCHIP_BleSendIndication(uint16_t conId, uint16_t handle, uint16_t le
         .outParam = QV_STATUS_WRONG_STATE,
     };
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleSendIndication_Internal, (void*)&param);
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
+    gpSched_RunOn(qvCHIP_BleSendIndication_Internal, (void*)&param);
 
     return param.outParam;
 }
@@ -733,14 +726,14 @@ static uint32_t qvCHIP_BleSendNotification_Internal(void* arg)
     if(conId > DM_CONN_MAX || conId == DM_CONN_ID_NONE || NULL == data)
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_INVALID_ARGUMENT;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     AttsHandleValueNtf((dmConnId_t)conId, handle, length, data);
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleSendNotification(uint16_t conId, uint16_t handle, uint16_t length, uint8_t* data)
@@ -753,9 +746,7 @@ qvStatus_t qvCHIP_BleSendNotification(uint16_t conId, uint16_t handle, uint16_t 
         .outParam = QV_STATUS_WRONG_STATE,
     };
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleSendNotification_Internal, (void*)&param);
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
+    gpSched_RunOn(qvCHIP_BleSendNotification_Internal, (void*)&param);
 
     return param.outParam;
 }
@@ -773,12 +764,12 @@ static uint32_t qvCHIP_BleWriteC3Attr_Internal(void* arg)
     if(CHIPOBLE_C3_HDL != svcCHIPoBLEGroup.endHandle)
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_NOT_IMPLEMENTED;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     ((runOnParam_t*)arg)->outParam = AttsSetAttr(CHIPOBLE_C3_HDL, length, data);
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleWriteC3Attr(uint16_t length, uint8_t* data)
@@ -789,9 +780,7 @@ qvStatus_t qvCHIP_BleWriteC3Attr(uint16_t length, uint8_t* data)
         .outParam = QV_STATUS_WRONG_STATE,
     };
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleWriteC3Attr_Internal, (void*)&param);
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
+    gpSched_RunOn(qvCHIP_BleWriteC3Attr_Internal, (void*)&param);
 
     return param.outParam;
 }
@@ -809,7 +798,7 @@ static uint32_t qvCHIP_BleSetAdvInterval_Internal(void* arg)
     if(intervalMin > intervalMax)
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_INVALID_ARGUMENT;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     uint8_t advHandle = DM_ADV_HANDLE_DEFAULT;
@@ -818,7 +807,7 @@ static uint32_t qvCHIP_BleSetAdvInterval_Internal(void* arg)
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleSetAdvInterval(uint16_t intervalMin, uint16_t intervalMax)
@@ -829,9 +818,7 @@ qvStatus_t qvCHIP_BleSetAdvInterval(uint16_t intervalMin, uint16_t intervalMax)
         .outParam = QV_STATUS_WRONG_STATE,
     };
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleSetAdvInterval_Internal, (void*)&param);
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
+    gpSched_RunOn(qvCHIP_BleSetAdvInterval_Internal, (void*)&param);
 
     return param.outParam;
 }
@@ -850,7 +837,7 @@ static uint32_t qvCHIP_BleSetAdvData_Internal(void* arg)
     if(NULL == pData)
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_INVALID_ARGUMENT;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     uint8_t advHandle = DM_ADV_HANDLE_DEFAULT;
@@ -860,7 +847,7 @@ static uint32_t qvCHIP_BleSetAdvData_Internal(void* arg)
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleSetAdvData(qvAdvLocation_t location, uint8_t len, uint8_t* pData)
@@ -872,9 +859,7 @@ qvStatus_t qvCHIP_BleSetAdvData(qvAdvLocation_t location, uint8_t len, uint8_t* 
         .outParam = QV_STATUS_WRONG_STATE,
     };
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleSetAdvData_Internal, (void*)&param);
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
+    gpSched_RunOn(qvCHIP_BleSetAdvData_Internal, (void*)&param);
 
     return param.outParam;
 }
@@ -890,7 +875,7 @@ static uint32_t qvCHIP_BleStartAdvertising_Internal(void* arg)
     /* All zero peer address, i.e. no peer */
     const uint8_t peerAddr[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-    //disable sleep during BLE operations
+    // disable sleep during BLE operations
     qvCHIP_EnableSleep(false);
 
     /* Set the local Advertising Address type to Random */
@@ -899,7 +884,7 @@ static uint32_t qvCHIP_BleStartAdvertising_Internal(void* arg)
     if(QV_STATUS_NO_ERROR != qvCHIP_RandomGet(sizeof(randAddr), (uint8_t*)randAddr))
     {
         ((runOnParam_t*)arg)->outParam = QV_STATUS_INVALID_DATA;
-        return RUNON_STATUS_OK;
+        return GPSCHED_RUNON_STATUS_OK;
     }
     /* Force the random static format on the randomly generated address */
     DM_RAND_ADDR_SET((uint8_t*)randAddr, DM_RAND_ADDR_STATIC);
@@ -915,7 +900,7 @@ static uint32_t qvCHIP_BleStartAdvertising_Internal(void* arg)
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
 
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleStartAdvertising(void)
@@ -931,14 +916,12 @@ qvStatus_t qvCHIP_BleStartAdvertising(void)
 
     qvCHIP_BleStopAdvertising();
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleStartAdvertising_Internal, (void*)&param);
+    gpSched_RunOn(qvCHIP_BleStartAdvertising_Internal, (void*)&param);
 
     while(qvCHIP_Ble_State != QV_BLE_STATE_ADV_STARTED)
     {
         vTaskDelay(1);
     }
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
 
     return param.outParam;
 }
@@ -952,7 +935,7 @@ static uint32_t qvCHIP_BleStopAdvertising_Internal(void* arg)
     DmAdvStop(DM_NUM_ADV_SETS, &advHandle);
 
     ((runOnParam_t*)arg)->outParam = QV_STATUS_NO_ERROR;
-    return RUNON_STATUS_OK;
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 qvStatus_t qvCHIP_BleStopAdvertising(void)
@@ -966,14 +949,12 @@ qvStatus_t qvCHIP_BleStopAdvertising(void)
         return QV_STATUS_WRONG_STATE;
     }
 
-    uint32_t ret = gpSched_RunOn(qvCHIP_BleStopAdvertising_Internal, (void*)&param);
+    gpSched_RunOn(qvCHIP_BleStopAdvertising_Internal, (void*)&param);
 
     while(qvCHIP_Ble_State == QV_BLE_STATE_ADV_STARTED)
     {
         vTaskDelay(1);
     }
-
-    GP_ASSERT_DEV_EXT(ret == RUNON_STATUS_OK);
 
     return param.outParam;
 }
@@ -998,7 +979,7 @@ qvStatus_t qvCHIP_BleTaskCreate(void)
 
 qvStatus_t qvCHIP_BleTaskDelete(void)
 {
-    //Enable sleep after BLE operations
+    // Enable sleep after BLE operations
     hal_BleTaskDestroy();
     qvCHIP_EnableSleep(true);
     return QV_STATUS_NO_ERROR;

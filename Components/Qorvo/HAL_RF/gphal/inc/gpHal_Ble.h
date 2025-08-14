@@ -1101,6 +1101,9 @@ void gpHal_cbIsochronousEventProcessed(UInt8 eventId);
 */
 void gpHal_CompensateSleepClockAccuracy(UInt8 connId, UInt16 combinedSca, UInt16 centralSca);
 
+
+
+
 #ifdef __cplusplus
 }
 #endif //__cplusplus

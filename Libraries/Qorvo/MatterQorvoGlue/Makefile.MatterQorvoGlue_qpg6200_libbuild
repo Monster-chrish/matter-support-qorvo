@@ -644,12 +644,10 @@ SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP.c
 SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP_Ble.c
 SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP_KVS.c
 SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP_NVM.c
-SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP_OTA.c
 SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP_crypto.c
 SRC_qvCHIP+=$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/src/qvCHIP_factorydata.c
 SRC+=$(SRC_qvCHIP)
 INC_qvCHIP:=
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/gpSecureBoot/src
 INC_qvCHIP+=-I$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/inc
 INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/include
 INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/Silex/cryptosoc/mbedtls_alt_3.3.0
@@ -663,6 +661,21 @@ INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/
 INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/esecure/src
 INC+=$(INC_qvCHIP)
 SRC_NOWARNING+=$(SRC_qvCHIP)
+
+#Depends on:
+# src: 
+COMPS+=qvMultiProtocolOta
+SRC_qvMultiProtocolOta:=
+SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/src/qvMultiProtocolOta.cpp
+SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/src/qvMultiProtocolOta_Matter.cpp
+SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/src/qvMultiProtocolOta_Zigbee.cpp
+SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/src/qvOta.c
+SRC+=$(SRC_qvMultiProtocolOta)
+INC_qvMultiProtocolOta:=
+INC_qvMultiProtocolOta+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/gpSecureBoot/src
+INC_qvMultiProtocolOta+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/inc
+INC+=$(INC_qvMultiProtocolOta)
+SRC_NOWARNING+=$(SRC_qvMultiProtocolOta)
 
 #Depends on:
 # src: 

@@ -262,7 +262,7 @@ gpUpgrade_Status_t gpUpgrade_StoreWakeUpAddress(const appuc_fw_header_t* fwHeade
 
     metadata->wakeUpAddress = (UIntPtr)fwHeader;
 
-    ret = gpHal_FlashWrite((UIntPtr)bootloaderMetadata, sizeof(flash_data), (UInt32*)flash_data);
+    ret = gpHal_FlashProgramSector((UIntPtr)bootloaderMetadata, sizeof(flash_data), flash_data);
     if(ret != gpHal_FlashError_Success)
     {
         GP_LOG_SYSTEM_PRINTF("Failed to store wake up address, err: %lu", 0, ret);
@@ -278,7 +278,7 @@ Bool gpUpgrade_IsSecureBootEnabled(void)
     // check secure boot enable
     esec_get_sm_qorvo_config(&qorvo_config);
 
-    return ((qorvo_config & OTP_QORVO_SM_APPUC_SECURE_BOOT_ENABLE_MASK) == OTP_QORVO_SM_APPUC_SECURE_BOOT_ENABLE_MASK);
+    return SM_OPTION_IS_SET(qorvo_config, APPUC_SECURE_BOOT_ENABLE);
 }
 
 Bool gpUpgrade_ApplicationValidate(const appuc_fw_header_t* fwHeader)

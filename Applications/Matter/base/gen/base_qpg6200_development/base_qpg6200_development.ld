@@ -29,10 +29,10 @@ umBoot_SwTable_Start__                    = 0x10013000;
 umBoot_SwTable_End__                      = umBoot_SwTable_Start__ + 0x0 - 1;
 
 /* Location of the application entry point */
-__app_Start__                             =  0x1001f400;
-__app_ISR_vector_Start__                  =  0x1001f600;
+__app_Start__                             =  0x1001a400;
+__app_ISR_vector_Start__                  =  0x1001a600;
 
-upgrade_image_user_license_start__    = 0x1001f000;
+bootloader_metadata_start__    = 0x1001a000;
 
 
 /* Memory Spaces Definitions */
@@ -57,11 +57,11 @@ SECTIONS
         bl_fw_header_Start = . ;
         KEEP(*(bl_fw_header.data));
     } > CODE_NRT
-    .appuc_fw_header   0x1001f400 : { KEEP(*(.appuc_fw_header)); } > CODE_NRT
-    .isr_vector  0x1001f600 : {. = ALIGN(0x100); KEEP(*(.isr_vector)); } > CODE_NRT
+    .appuc_fw_header   0x1001a400 : { KEEP(*(.appuc_fw_header)); } > CODE_NRT
+    .isr_vector  0x1001a600 : {. = ALIGN(0x100); KEEP(*(.isr_vector)); } > CODE_NRT
 
-    rt_system_start_offset = 0x1f800;
-    .rt_flash    0x1001f800  : {. = ALIGN(4); *(.rt_flash);    } > CODE_NRT
+    rt_system_start_offset = 0x1a800;
+    .rt_flash    0x1001a800  : {. = ALIGN(4); *(.rt_flash);    } > CODE_NRT
 
     .text :
     {
@@ -200,6 +200,22 @@ SECTIONS
         libgcc.a ( * )
     }
 
+    .gpNvm 0x1013f800:
+    {
+        gpNvm_Start = . ;
+        KEEP(*(gpNvm.data));
+        .  = gpNvm_Start + 0x8000;
+        gpNvm_End = . ;
+    } > CODE_NRT
+
+    .OTA 0x1014d400:
+    {
+        OTA_Start = . ;
+        KEEP(*(OTA.data));
+        .  = OTA_Start + 0xb0000;
+        OTA_End = . ;
+    } > CODE_NRT
+
     .factory_data 0x101fd800:
     {
         factory_data_Start = . ;
@@ -208,20 +224,6 @@ SECTIONS
         factory_data_End = . ;
     } > CODE_NRT
 
-    .gpNvm eFLASH - 0x8b800:
-    {
-        gpNvm_Start = . ;
-        KEEP(*(gpNvm.data));
-        .  = gpNvm_Start + 0x8000;
-        gpNvm_End = . ;
-    } > CODE_NRT
-    .OTA eFLASH - 0x83800:
-    {
-        OTA_Start = . ;
-        KEEP(*(OTA.data));
-        .  = OTA_Start + 0x83000;
-        OTA_End = . ;
-    } > CODE_NRT
     /* Linker Symbols */
     _sappuc_fw_header   = ADDR(.appuc_fw_header);
     _fw_header_vpp    = ADDR(.isr_vector) >> 8;

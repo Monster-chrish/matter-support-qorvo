@@ -57,23 +57,23 @@ gpAppUcSubsystem_CalRamDcdc_t calRamDcdcData_EVB = {
 };
 
 gpAppUcSubsystem_CalRamXo32m_t calRamXo32mData_EVB = {
-    .cload_comp_0 = 10,
-    .cload_comp_1 = 13,
-    .cload_comp_2 = 12,
-    .cload_comp_3 = 10,
-    .cload_comp_4 = 8,
-    .cload_comp_5 = 4,
-    .cload_comp_6 = 0,
-    .cload_comp_7 = -3,
-    .cload_comp_8 = -7,
+    .cload_comp_0 = 15,
+    .cload_comp_1 = 17,
+    .cload_comp_2 = 19,
+    .cload_comp_3 = 17,
+    .cload_comp_4 = 14,
+    .cload_comp_5 = 8,
+    .cload_comp_6 = 2,
+    .cload_comp_7 = -4,
+    .cload_comp_8 = -9,
     .cload_comp_9 = -10,
     .cload_comp_10 = -10,
     .cload_comp_11 = -10,
     .cload_comp_12 = -10,
-    .cload_comp_13 = -9,
-    .cload_comp_14 = -5,
-    .cload_comp_15 = 5,
-    .cload_comp_16 = 20,
+    .cload_comp_13 = -10,
+    .cload_comp_14 = -9,
+    .cload_comp_15 = -3,
+    .cload_comp_16 = 12,
 };
 
 #endif //_GPAPPUCSUBSYSTEMDEFAULTSFOREVB_H_

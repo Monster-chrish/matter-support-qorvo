@@ -198,8 +198,10 @@ SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x5
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509_csr.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509write_crt.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509write_csr.c
+SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/aes_alt.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ccm_alt.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecdsa_alt.c
+SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecjpake_alt.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecp_alt.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecp_curves_alt.c
 SRC_APP+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/sha256_alt.c
@@ -255,6 +257,13 @@ INC_gpBsp+=-I$(BASEDIR)/../../../Components/Qorvo/BSP/gpBsp/inc/PeripheralExampl
 INC_gpBsp+=-I$(BASEDIR)/../../../Components/Qorvo/BSP/gpBsp/inc/RemoteControl
 INC_gpBsp+=-I$(BASEDIR)/../../../Components/Qorvo/BSP/gpBsp/inc/SmartHomeAndLighting
 INC+=$(INC_gpBsp)
+
+#Depends on:
+# src: gpPd, gphal
+COMPS+=gpEncryption
+INC_gpEncryption:=
+INC_gpEncryption+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpEncryption/inc
+INC+=$(INC_gpEncryption)
 
 #Depends on:
 # src: gpAssert
@@ -338,7 +347,7 @@ INC+=$(INC_gpUtils)
 
 #Depends on:
 # src: gpAssert, gpReset, gpSched, gpRandom, gpAssert, gpUtils, rt_nrt_common
-# inc: gpStat, gpBsp, gpPd, gpPd, gpPad
+# inc: gpStat, gpBsp, gpEncryption, gpPd, gpPd, gpPad
 COMPS+=gphal
 INC_gphal:=
 INC_gphal+=-I$(BASEDIR)/../../../Components/Qorvo/HAL_RF/gphal/inc

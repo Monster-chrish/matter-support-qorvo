@@ -33,6 +33,22 @@ static void esec_mb_push(uint32_t word)
    esec_wrreg(ESEC_MB_REG_FIFO_DATA, word);
 }
 
+void esec_acquire_mutex(void)
+{
+   if(HAL_VALID_MUTEX(esec_mailbox_mutex))
+   {
+       HAL_ACQUIRE_MUTEX(esec_mailbox_mutex);
+   }
+}
+
+void esec_release_mutex(void)
+{
+   if(HAL_VALID_MUTEX(esec_mailbox_mutex))
+   {
+       HAL_RELEASE_MUTEX(esec_mailbox_mutex);
+   }
+}
+
 /* We rely on the mailbox TX fifo status before pushing a command. When bit 20
  * is up, we are sure at least 16 words may be safely pushed in the fifo.
  *

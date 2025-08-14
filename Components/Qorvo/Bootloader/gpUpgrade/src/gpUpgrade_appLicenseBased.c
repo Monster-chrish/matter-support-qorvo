@@ -71,9 +71,8 @@
 extern const UInt32 appImageLowerFlashStart;
 #if defined(GP_UPGRADE_DIVERSITY_USE_EXTSTORAGE) || defined(GP_UPGRADE_DIVERSITY_COMPRESSION) ||                       \
     defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
-const loaded_userlicense_t FLASH_PROGMEM upgrade_image_user_license LINKER_SECTION(
-    ".upgrade_image_user_license_start") = {0};
-extern const UInt32 upgImageUserLicenseStart;
+const loaded_userlicense_t FLASH_PROGMEM bootloader_metadata LINKER_SECTION(".bootloader_metadata_start") = {0};
+extern const UInt32 bootloaderMetadataStart;
 
 #endif // _USE_EXTSTORAGE / _COMPRESSION / _DUAL_BOOT
 
@@ -102,15 +101,15 @@ void gpUpgrade_Init(void)
     (void)loadCompleteMW;
 
 #if   defined(GP_DIVERSITY_APPUC_FW_HEADER)
-    ret = gpUpgrade_FlashUnitWrite(upgImageUserLicenseStart + BOOTLOADER_MAILBOX_OTA_ADDRESS_OFFSET,
+    ret = gpUpgrade_FlashUnitWrite(bootloaderMetadataStart + BOOTLOADER_METADATA_OTA_ADDRESS_OFFSET,
                                    sizeof(loadCompleteMW), &loadCompleteMW);
 #elif defined(GP_UPGRADE_DIVERSITY_USE_EXTSTORAGE) || defined(GP_UPGRADE_DIVERSITY_COMPRESSION)
     /* Invalidate load completed magic word in preperation of downloading a new image */
 #if defined(GP_DIVERSITY_GPHAL_XP4002)
-    ret = gpUpgrade_FlashUnitWrite(upgImageUserLicenseStart + USER_LICENSE_PROGRAM_LOADED_MAGIC_WORD_OFFSET,
+    ret = gpUpgrade_FlashUnitWrite(bootloaderMetadataStart + USER_LICENSE_PROGRAM_LOADED_MAGIC_WORD_OFFSET,
                                    sizeof(loadCompleteMW), &loadCompleteMW);
 #else
-    ret = gpHal_FlashProgramSector(upgImageUserLicenseStart + USER_LICENSE_PROGRAM_LOADED_MAGIC_WORD_OFFSET,
+    ret = gpHal_FlashProgramSector(bootloaderMetadataStart + USER_LICENSE_PROGRAM_LOADED_MAGIC_WORD_OFFSET,
                                    sizeof(loadCompleteMW), (UInt8*)&loadCompleteMW);
 #endif
 #endif
@@ -132,7 +131,7 @@ gpUpgrade_Status_t gpUpgrade_SetPendingImage(UInt32 swVer, UInt32 hwVer, UInt32 
         return gpUpgrade_StatusInvalidImage;
     }
 
-    ret = gpUpgrade_FlashUnitWrite(upgImageUserLicenseStart + BOOTLOADER_MAILBOX_OTA_ADDRESS_OFFSET, sizeof(startAddr),
+    ret = gpUpgrade_FlashUnitWrite(bootloaderMetadataStart + BOOTLOADER_METADATA_OTA_ADDRESS_OFFSET, sizeof(startAddr),
                                    &startAddr);
     if(gpHal_FlashError_Success != ret)
     {
@@ -160,16 +159,17 @@ gpUpgrade_Status_t gpUpgrade_SetPendingImage(UInt32 swVer, UInt32 hwVer, UInt32 
 #if defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
     //Back-up the boot address in the Upgrade Image User License.
     UInt32 bootAddr = 0;
-    gpHal_FlashRead(upgImageUserLicenseStart + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(bootAddr), (UInt8*)&bootAddr);
+    gpHal_FlashRead(bootloaderMetadataStart + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(bootAddr), (UInt8*)&bootAddr);
     /* Mask 3 most significant bits, that are used by the customer for the test mode. APPSCS-4452, SDP013-1567. */
     bootAddr &= USER_LICENSE_BOOT_ADDRESS_BITMASK;
     MEMCPY(upgLicense + USER_LICENSE_BOOT_ADDRESS_OFFSET, (UInt8*)&bootAddr, sizeof(bootAddr));
 #endif //GP_UPGRADE_DIVERSITY_DUAL_BOOT
-    ret = gpHal_FlashProgramSector(upgImageUserLicenseStart , LOADED_USER_LICENSE_TOTAL_SIZE+EXTENDED_USER_LICENSE_TOTAL_SIZE, upgLicense);
+    ret = gpHal_FlashProgramSector(bootloaderMetadataStart,
+                                   LOADED_USER_LICENSE_TOTAL_SIZE + EXTENDED_USER_LICENSE_TOTAL_SIZE, upgLicense);
     GP_ASSERT_SYSTEM(ret == gpHal_FlashError_Success);
 
     activeImageAddress = appImageLowerFlashStart;
-    pendingImageAddress = upgImageUserLicenseStart;
+    pendingImageAddress = bootloaderMetadataStart;
 #endif
     GP_LOG_PRINTF("Active_image_addr 0x%lx, Pending_image_addr 0x%lx", 0, activeImageAddress, pendingImageAddress);
     /* TODO: The OTA flow must call this function only after making sure that the image is valid
@@ -208,14 +208,14 @@ gpUpgrade_Status_t gpUpgrade_SetBootAddress(UInt32 bootAddr)
     gpUpgrade_Status_t retVal = gpUpgrade_StatusSuccess;
 #if !defined(GP_DIVERSITY_APPUC_FW_HEADER)
 #if defined(GP_DIVERSITY_GPHAL_XP4002)
-    ret = gpUpgrade_FlashUnitWrite(upgImageUserLicenseStart + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(bootAddr),
+    ret = gpUpgrade_FlashUnitWrite(bootloaderMetadataStart + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(bootAddr),
                                    &bootAddr);
 #else
-    ret = gpHal_FlashProgramSector(upgImageUserLicenseStart + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(bootAddr),
+    ret = gpHal_FlashProgramSector(bootloaderMetadataStart + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(bootAddr),
                                    (UInt8*)&bootAddr);
 #endif
 #else
-    ret = gpUpgrade_FlashUnitWrite(upgImageUserLicenseStart + BOOTLOADER_MAILBOX_BOOT_ADDRESS_OFFSET, sizeof(bootAddr),
+    ret = gpUpgrade_FlashUnitWrite(bootloaderMetadataStart + BOOTLOADER_METADATA_BOOT_ADDRESS_OFFSET, sizeof(bootAddr),
                                    &bootAddr);
 
 #endif

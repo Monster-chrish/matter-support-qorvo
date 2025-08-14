@@ -32,7 +32,7 @@ umBoot_SwTable_End__                      = umBoot_SwTable_Start__ + 0x0 - 1;
 __app_Start__                             =  0x10013000;
 __app_ISR_vector_Start__                  =  0x10013200;
 
-upgrade_image_user_license_start__    = 0x1001f000;
+bootloader_metadata_start__    = 0x1001a000;
 
 
 /* Memory Spaces Definitions */

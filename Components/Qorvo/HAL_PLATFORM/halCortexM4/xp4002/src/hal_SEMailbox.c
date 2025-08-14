@@ -154,3 +154,13 @@ UInt32 hal_SeMailboxAesCmacGenerate(UInt8* pMac, UInt8* pKey, UInt8 dataLength, 
 
     return esec_cmac_generate(skey, pData, dataLength, pMac);
 }
+
+void hal_SEMailbox_MutexAcquire(void)
+{
+    esec_acquire_mutex();
+}
+
+void hal_SEMailbox_MutexRelease(void)
+{
+    esec_release_mutex();
+}

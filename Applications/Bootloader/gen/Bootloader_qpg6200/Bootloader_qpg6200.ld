@@ -29,10 +29,10 @@ umBoot_SwTable_Start__                    = 0x10013000;
 umBoot_SwTable_End__                      = umBoot_SwTable_Start__ + 0x0 - 1;
 
 /* Location of the application entry point */
-__app_Start__                             =  0x1001f400;
-__app_ISR_vector_Start__                  =  0x1001f600;
+__app_Start__                             =  0x1001a400;
+__app_ISR_vector_Start__                  =  0x1001a600;
 
-upgrade_image_user_license_start__    = 0x1001f000;
+bootloader_metadata_start__    = 0x1001a000;
 
 
 /* Memory Spaces Definitions */

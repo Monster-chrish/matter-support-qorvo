@@ -284,14 +284,20 @@ void MacFrameQueueStatusChanged(void)
 void MacFrameQueuedCB(void)
 {
     gpBle_Queued_QTA_entries++;
-    gpSched_ScheduleEvent(0, MacFrameQueueStatusChanged);
+    if(!gpSched_ExistsEvent(MacFrameQueueStatusChanged))
+    {
+        gpSched_ScheduleEvent(0, MacFrameQueueStatusChanged);
+    }
 }
 
 // MacFrameUnqueuedCB may be called from interrupt
 void MacFrameUnqueuedCB(void)
 {
     gpBle_Queued_QTA_entries--;
-    gpSched_ScheduleEvent(0, MacFrameQueueStatusChanged);
+    if(!gpSched_ExistsEvent(MacFrameQueueStatusChanged))
+    {
+        gpSched_ScheduleEvent(0, MacFrameQueueStatusChanged);
+    }
 }
 #endif /* GP_COMP_GPHAL_MAC */
 

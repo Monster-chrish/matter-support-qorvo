@@ -81,6 +81,11 @@
 #define MBEDTLS_KEY_EXCHANGE_ECDHE_ECDSA_ENABLED
 #endif
 
+#if QORVO_BLE_TCAT_ENABLE
+#define MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
+#define MBEDTLS_GCM_C
+#endif
+
 #ifdef MBEDTLS_KEY_EXCHANGE_ECDHE_ECDSA_ENABLED
 #define MBEDTLS_BASE64_C
 #define MBEDTLS_ECDH_C
@@ -109,8 +114,9 @@
 #include <stdlib.h>
 #define MBEDTLS_PLATFORM_STD_CALLOC calloc
 #define MBEDTLS_PLATFORM_STD_FREE   free
-
-#if QORVO_COAP_SECURE_API_ENABLE
+#if QORVO_BLE_TCAT_ENABLE
+#define MBEDTLS_SSL_MAX_CONTENT_LEN 2000 /**< Maximum fragment length in bytes */
+#elif QORVO_COAP_SECURE_API_ENABLE
 #define MBEDTLS_SSL_MAX_CONTENT_LEN 900 /**< Maximum fragment length in bytes */
 #else
 #define MBEDTLS_SSL_MAX_CONTENT_LEN 768 /**< Maximum fragment length in bytes */

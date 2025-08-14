@@ -225,13 +225,13 @@ UInt32 userModeBootloader_GetActiveBootAddress(void)
 {
     UInt32 activeBootAddr = 0;
 #if defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
-    extern UInt32 upgrade_image_user_license_start__;
-    const UInt32 upgradeUserLicenseAddr = (UInt32)&upgrade_image_user_license_start__;
+    extern UInt32 bootloader_metadata_start__;
+    const UInt32 bootloaderMetadataAddr = (UInt32)&bootloader_metadata_start__;
 #if defined(GP_DIVERSITY_APPUC_FW_HEADER)
-    gpHal_FlashRead(upgradeUserLicenseAddr + BOOTLOADER_MAILBOX_BOOT_ADDRESS_OFFSET, sizeof(activeBootAddr),
+    gpHal_FlashRead(bootloaderMetadataAddr + BOOTLOADER_METADATA_BOOT_ADDRESS_OFFSET, sizeof(activeBootAddr),
                     (UInt8*)&activeBootAddr);
 #else
-    gpHal_FlashRead(upgradeUserLicenseAddr + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(activeBootAddr),
+    gpHal_FlashRead(bootloaderMetadataAddr + USER_LICENSE_BOOT_ADDRESS_OFFSET, sizeof(activeBootAddr),
                     (UInt8*)&activeBootAddr);
 #endif
 #endif // GP_UPGRADE_DIVERSITY_DUAL_BOOT

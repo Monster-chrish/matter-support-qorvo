@@ -74,12 +74,11 @@ extern UInt32 __app_Start__;
 static const appuc_fw_header_t* const primaryAppHeader = (appuc_fw_header_t*)&__app_Start__; /* Primary app APPUC header
                                                                                               */
 
-/* Bootloader mailbox address. The pointer must be stored in NVM memory. It cannot be stored in bss or data section
+/* Bootloader metadata address. The pointer must be stored in NVM memory. It cannot be stored in bss or data section
  * because it is used to restore application after exiting sleep mode. The bss and data section are overwritten by the
  * main application. */
-extern UInt32 upgrade_image_user_license_start__;
-static const gpUpgrade_Metadata_t* const bootMetadata =
-    (gpUpgrade_Metadata_t*)&upgrade_image_user_license_start__; /* Bootloader metadata address from linker */
+extern UInt32 bootloader_metadata_start__;
+static const gpUpgrade_Metadata_t* const bootMetadata = (gpUpgrade_Metadata_t*)&bootloader_metadata_start__;
 
 /*****************************************************************************
  *                   Static functions
@@ -195,7 +194,6 @@ bool userModeBootloader_IsApplicationPresent(const appuc_fw_header_t* fwHeader)
     UInt32 magicNumber = fwHeader->certificate.content.magic_number;
 
     return (magicNumber == GP_UPGRADE_CERTIFICATE_MAGIC_NUMBER);
- 
 }
 
 bool userModeBootloader_IsPrimaryApplication(const appuc_fw_header_t* fwHeader)
@@ -356,7 +354,7 @@ int main(void)
         }
 
         GP_LOG_SYSTEM_PRINTF("Fallback to the primary application at %p address", 0, (void*)primaryAppHeader);
-        
+
         fwHeader = primaryAppHeader;
 
         if (!userModeBootloader_IsApplicationPresent(fwHeader))

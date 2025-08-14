@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021, Qorvo Inc
+ * Copyright (c) 2025, Qorvo Inc
  *
  * This software is owned by Qorvo Inc
  * and protected under applicable copyright laws.
@@ -22,11 +22,11 @@
  *
  */
 
-/** @file "qvCHIP_OTA.c"
+/** @file "qvOta.c"
  *
  *  OTA Upgrade functionality
  *
- *  Implementation of qvCHIP OTA API
+ *  Implementation of qvOta API
  */
 
 /*****************************************************************************
@@ -34,13 +34,13 @@
  *****************************************************************************/
 /* <CodeGenerator Placeholder> Includes */
 
-#define GP_COMPONENT_ID GP_COMPONENT_ID_QVCHIP
+#define GP_COMPONENT_ID GP_COMPONENT_ID_QVMULTIPROTOCOLOTA
 
 // #define GP_LOCAL_LOG
 
 #include <stdlib.h>
 
-#include "qvCHIP.h"
+#include "qvOta.h"
 #include "gpLog.h"
 
 #include "gpAssert.h"
@@ -67,8 +67,8 @@
  *****************************************************************************/
 
 /* <CodeGenerator Placeholder> StaticData */
-qvCHIP_OtaHeaderValidationCback_t pOtaHeaderValidationCb = NULL;
-qvCHIP_OtaUpgradeHandledCback_t pOtaUpgradeHandledCb = NULL;
+qvOta_HeaderValidationCback_t pOtaHeaderValidationCb = NULL;
+qvOta_UpgradeHandledCback_t pOtaUpgradeHandledCb = NULL;
 
 static uint32_t OtaLastWriteAddress = 0;
 
@@ -83,12 +83,11 @@ static mbedtls_sha256_context payload_sha256_ctx;
  *****************************************************************************/
 
 /* <CodeGenerator Placeholder> StaticFunctionDefinitions */
-static qvCHIP_OtaStatus_t OtaMapFileOffsetToMemoryMap(uint32_t chunk_offset, uint32_t length,
-                                                      uint32_t* memorymap_offset);
+static qvOta_Status_t OtaMapFileOffsetToMemoryMap(uint32_t chunk_offset, uint32_t length, uint32_t* memorymap_offset);
 #if !defined(GP_UPGRADE_DIVERSITY_COMPRESSION) && !defined(GP_UPGRADE_DIVERSITY_USE_INTSTORAGE)
 static bool OtaChunkExceedsJumpTableBoundary(uint32_t chunk_offset, uint32_t length, uint32_t* jump_table_data_size,
                                              uint32_t* ota_data_size);
-static qvCHIP_OtaStatus_t OtaWritePartialData(uint32_t offset, uint16_t length, uint8_t* dataChunk);
+static qvOta_Status_t OtaWritePartialData(uint32_t offset, uint16_t length, uint8_t* dataChunk);
 #endif
 /* </CodeGenerator Placeholder> StaticFunctionDefinitions */
 
@@ -97,8 +96,7 @@ static qvCHIP_OtaStatus_t OtaWritePartialData(uint32_t offset, uint16_t length, 
  *****************************************************************************/
 
 /* <CodeGenerator Placeholder> StaticFunctionDefinitions */
-static qvCHIP_OtaStatus_t OtaMapFileOffsetToMemoryMap(uint32_t chunk_offset, uint32_t length,
-                                                      uint32_t* memorymap_offset)
+static qvOta_Status_t OtaMapFileOffsetToMemoryMap(uint32_t chunk_offset, uint32_t length, uint32_t* memorymap_offset)
 {
 #if !defined(GP_DIVERSITY_GPHAL_XP4002)
     uint32_t jumptable_length = gpUpgrade_GetJumptableOtaAreaSize();
@@ -107,37 +105,37 @@ static qvCHIP_OtaStatus_t OtaMapFileOffsetToMemoryMap(uint32_t chunk_offset, uin
     if(!memorymap_offset)
     {
         GP_ASSERT_SYSTEM(memorymap_offset);
-        return qvCHIP_OtaStatusInvalidParam;
+        return qvOta_StatusInvalidParam;
     }
 #if defined(GP_DIVERSITY_GPHAL_XP4002)
     (*memorymap_offset) = chunk_offset + gpUpgrade_GetOtaAreaStartAddress();
-    return qvCHIP_OtaStatusSuccess;
+    return qvOta_StatusSuccess;
 #else
 
 #if defined(GP_UPGRADE_DIVERSITY_COMPRESSION)
     if(chunk_offset + length > jumptable_length + gpUpgrade_GetOtaAreaSize())
     {
-        return qvCHIP_OtaStatusInvalidAddress;
+        return qvOta_StatusInvalidAddress;
     }
 
     (*memorymap_offset) = chunk_offset + gpUpgrade_GetOtaAreaStartAddress() - jumptable_length;
-    return qvCHIP_OtaStatusSuccess;
+    return qvOta_StatusSuccess;
 #else
     if(chunk_offset < jumptable_length)
     {
         /* Bridging the boundary is not accounted for in this function, so assert. */
         if(chunk_offset + length > jumptable_length)
         {
-            return qvCHIP_OtaStatusInvalidAddress;
+            return qvOta_StatusInvalidAddress;
         }
         GP_LOG_PRINTF("jt chunk sa %lx", 0, gpUpgrade_GetJumptableOtaAreaStartAddress());
         (*memorymap_offset) = chunk_offset + gpUpgrade_GetJumptableOtaAreaStartAddress();
-        return qvCHIP_OtaStatusSuccess;
+        return qvOta_StatusSuccess;
     }
     else
     {
         (*memorymap_offset) = chunk_offset + gpUpgrade_GetOtaAreaStartAddress() - jumptable_length;
-        return qvCHIP_OtaStatusSuccess;
+        return qvOta_StatusSuccess;
     }
 #endif
 #endif
@@ -163,57 +161,57 @@ static bool OtaChunkExceedsJumpTableBoundary(uint32_t chunk_offset, uint32_t len
     return retVal;
 }
 
-static qvCHIP_OtaStatus_t OtaWritePartialData(uint32_t offset, uint16_t length, uint8_t* dataChunk)
+static qvOta_Status_t OtaWritePartialData(uint32_t offset, uint16_t length, uint8_t* dataChunk)
 {
-    qvCHIP_OtaStatus_t result = qvCHIP_OtaStatusSuccess;
+    qvOta_Status_t result = qvOta_StatusSuccess;
     uint32_t memorymap_offset = 0;
 
     result = OtaMapFileOffsetToMemoryMap(offset, length, &memorymap_offset);
 
-    if(result != qvCHIP_OtaStatusSuccess)
+    if(result != qvOta_StatusSuccess)
     {
         return result;
     }
 
     OtaLastWriteAddress = memorymap_offset + length;
     GP_LOG_PRINTF("gpUpgrade_WriteChunkaddr:%lx l:%u", 0, (unsigned long)memorymap_offset, length);
-    return (qvCHIP_OtaStatus_t)gpUpgrade_WriteChunk(memorymap_offset, length, dataChunk);
+    return (qvOta_Status_t)gpUpgrade_WriteChunk(memorymap_offset, length, dataChunk);
 }
 
 #endif
 
-static qvCHIP_OtaStatus_t OtaWriteProgressInfo(qvCHIP_OtaProgressStorage_t* progressStorage)
+static qvOta_Status_t OtaWriteProgressInfo(qvOta_ProgressStorage_t* progressStorage)
 {
-    qvCHIP_OtaStatus_t status;
+    qvOta_Status_t status;
     if(progressStorage == NULL)
     {
-        return qvCHIP_OtaStatusInvalidAddress;
+        return qvOta_StatusInvalidAddress;
     }
     uint32_t ota_end_address = gpUpgrade_GetOtaAreaStartAddress() + gpUpgrade_GetOtaAreaSize();
-    status = (qvCHIP_OtaStatus_t)gpUpgrade_WriteChunk(ota_end_address - sizeof(qvCHIP_OtaProgressStorage_t),
-                                                      sizeof(qvCHIP_OtaProgressStorage_t), (uint8_t*)progressStorage);
+    status = (qvOta_Status_t)gpUpgrade_WriteChunk(ota_end_address - sizeof(qvOta_ProgressStorage_t),
+                                                  sizeof(qvOta_ProgressStorage_t), (uint8_t*)progressStorage);
 
     GP_LOG_PRINTF("OtaWriteProgressInfo at %" PRIu32 ", status: %d", 0,
-                  ota_end_address - sizeof(qvCHIP_OtaProgressStorage_t), status);
-    // gpLog_PrintBuffer(sizeof(qvCHIP_OtaProgressStorage_t), (uint8_t *)progressStorage);
+                  ota_end_address - sizeof(qvOta_ProgressStorage_t), status);
+    // gpLog_PrintBuffer(sizeof(qvOta_ProgressStorage_t), (uint8_t *)progressStorage);
 
     return status;
 }
 
-static qvCHIP_OtaStatus_t OtaReadProgressInfo(qvCHIP_OtaProgressStorage_t* progressStorage)
+static qvOta_Status_t OtaReadProgressInfo(qvOta_ProgressStorage_t* progressStorage)
 {
-    qvCHIP_OtaStatus_t status;
+    qvOta_Status_t status;
     if(progressStorage == NULL)
     {
-        return qvCHIP_OtaStatusInvalidAddress;
+        return qvOta_StatusInvalidAddress;
     }
     uint32_t ota_end_address = gpUpgrade_GetOtaAreaStartAddress() + gpUpgrade_GetOtaAreaSize();
-    status = gpUpgrade_ReadChunk(ota_end_address - sizeof(qvCHIP_OtaProgressStorage_t),
-                                 sizeof(qvCHIP_OtaProgressStorage_t), (uint8_t*)progressStorage);
+    status = gpUpgrade_ReadChunk(ota_end_address - sizeof(qvOta_ProgressStorage_t), sizeof(qvOta_ProgressStorage_t),
+                                 (uint8_t*)progressStorage);
 
     GP_LOG_PRINTF("OtaReadProgressInfo from %" PRIu32 ", status: %d", 0,
-                  ota_end_address - sizeof(qvCHIP_OtaProgressStorage_t), status);
-    // gpLog_PrintBuffer(sizeof(qvCHIP_OtaProgressStorage_t), (uint8_t *)progressStorage);
+                  ota_end_address - sizeof(qvOta_ProgressStorage_t), status);
+    // gpLog_PrintBuffer(sizeof(qvOta_ProgressStorage_t), (uint8_t *)progressStorage);
 
     return status;
 }
@@ -224,9 +222,9 @@ static qvCHIP_OtaStatus_t OtaReadProgressInfo(qvCHIP_OtaProgressStorage_t* progr
  *                    Public Function Definitions
  *****************************************************************************/
 
-bool qvCHIP_OtaValidateImage(qvCHIP_Ota_ImageHeader_t imageHeader)
+bool qvOta_ValidateImage(qvOta_ImageHeader_t imageHeader)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaValidateImage", 0);
+    GP_LOG_PRINTF("qvOta_ValidateImage", 0);
     if(pOtaHeaderValidationCb == NULL)
     {
         return true;
@@ -235,27 +233,27 @@ bool qvCHIP_OtaValidateImage(qvCHIP_Ota_ImageHeader_t imageHeader)
     return pOtaHeaderValidationCb(imageHeader);
 }
 
-void qvCHIP_OtaEraseArea(void)
+void qvOta_EraseArea(void)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaEraseArea", 0);
+    GP_LOG_PRINTF("qvOta_EraseArea", 0);
     gpUpgrade_EraseOtaArea();
 }
 
-void qvCHIP_OtaStartEraseArea(qvCHIP_OtaEraseCompleteCback_t cb)
+void qvOta_StartEraseArea(qvOta_EraseCompleteCback_t cb)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaStartEraseArea", 0);
+    GP_LOG_PRINTF("qvOta_StartEraseArea", 0);
     gpUpgrade_StartEraseOtaArea(cb);
 }
 
-uint32_t qvCHIP_OtaGetAreaSize(void)
+uint32_t qvOta_GetAreaSize(void)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaGetAreaSize", 0);
+    GP_LOG_PRINTF("qvOta_GetAreaSize", 0);
     return gpUpgrade_GetOtaAreaSize();
 }
 
-void qvCHIP_OtaStartWrite(void)
+void qvOta_StartWrite(void)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaStartWrite", 0);
+    GP_LOG_PRINTF("qvOta_StartWrite", 0);
     // Initialize the SHA-256 context
     mbedtls_sha256_init(&payload_sha256_ctx);
     mbedtls_sha256_starts(&payload_sha256_ctx, 0); // 0 indicates SHA-256 (not SHA-224)
@@ -263,16 +261,16 @@ void qvCHIP_OtaStartWrite(void)
     gpUpgrade_StartWrite();
 }
 
-qvCHIP_OtaStatus_t qvCHIP_OtaWriteChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk)
+qvOta_Status_t qvOta_WriteChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk)
 {
-    qvCHIP_OtaStatus_t result = qvCHIP_OtaStatusSuccess;
+    qvOta_Status_t result = qvOta_StatusSuccess;
     uint32_t memorymap_offset = 0;
-    GP_LOG_PRINTF("qvCHIP_OtaWriteChunk addr:%lx l:%u", 0, (unsigned long)offset, length);
+    GP_LOG_PRINTF("qvOta_WriteChunk addr:%lx l:%u", 0, (unsigned long)offset, length);
 
     mbedtls_sha256_update(&payload_sha256_ctx, dataChunk, length);
     if(NULL == dataChunk || 0 == length)
     {
-        return qvCHIP_OtaStatusInvalidParam;
+        return qvOta_StatusInvalidParam;
     }
 
 #if !defined(GP_UPGRADE_DIVERSITY_COMPRESSION) && !defined(GP_UPGRADE_DIVERSITY_USE_INTSTORAGE)
@@ -290,69 +288,69 @@ qvCHIP_OtaStatus_t qvCHIP_OtaWriteChunk(uint32_t offset, uint16_t length, uint8_
         GP_ASSERT_SYSTEM(length == (jump_table_data_size + ota_data_size));
 
         result = OtaWritePartialData(offset, jump_table_data_size, dataChunk);
-        if(result != qvCHIP_OtaStatusSuccess)
+        if(result != qvOta_StatusSuccess)
         {
             return result;
         }
 
         result = OtaWritePartialData(offset + jump_table_data_size, ota_data_size, dataChunk + jump_table_data_size);
-        if(result != qvCHIP_OtaStatusSuccess)
+        if(result != qvOta_StatusSuccess)
         {
             return result;
         }
 
-        return qvCHIP_OtaStatusSuccess;
+        return qvOta_StatusSuccess;
     }
 #endif //! defined(GP_UPGRADE_DIVERSITY_COMPRESSION) && !defined(GP_UPGRADE_DIVERSITY_USE_INTSTORAGE)
 
     result = OtaMapFileOffsetToMemoryMap(offset, length, &memorymap_offset);
 
     OtaLastWriteAddress = offset + length;
-    if(result != qvCHIP_OtaStatusSuccess)
+    if(result != qvOta_StatusSuccess)
     {
         return result;
     }
 
     GP_LOG_PRINTF("gpUpgrade_WriteChunkaddr:%lx l:%u", 0, (unsigned long)memorymap_offset, length);
-    return (qvCHIP_OtaStatus_t)gpUpgrade_WriteChunk(memorymap_offset, length, dataChunk);
+    return (qvOta_Status_t)gpUpgrade_WriteChunk(memorymap_offset, length, dataChunk);
 }
 
-qvCHIP_OtaStatus_t qvCHIP_OtaReadChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk)
+qvOta_Status_t qvOta_ReadChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk)
 {
-    qvCHIP_OtaStatus_t result;
+    qvOta_Status_t result;
     uint32_t memorymap_offset;
-    GP_LOG_PRINTF("qvCHIP_OtaReadChunk addr:%lx l:%u", 0, (unsigned long)offset, length);
+    GP_LOG_PRINTF("qvOta_ReadChunk addr:%lx l:%u", 0, (unsigned long)offset, length);
     if(NULL == dataChunk || 0 == length)
     {
-        return qvCHIP_OtaStatusInvalidParam;
+        return qvOta_StatusInvalidParam;
     }
 
     result = OtaMapFileOffsetToMemoryMap(offset, length, &memorymap_offset);
 
-    if(result != qvCHIP_OtaStatusSuccess)
+    if(result != qvOta_StatusSuccess)
     {
         return result;
     }
 
-    return (qvCHIP_OtaStatus_t)gpUpgrade_ReadChunk(memorymap_offset, length, dataChunk);
+    return (qvOta_Status_t)gpUpgrade_ReadChunk(memorymap_offset, length, dataChunk);
 }
 
-uint32_t qvCHIP_OtaGetCrc(void)
+uint32_t qvOta_GetCrc(void)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaGetCrc", 0);
+    GP_LOG_PRINTF("qvOta_GetCrc", 0);
     return gpUpgrade_GetCrc();
 }
 
-void qvCHIP_OtaSetCrc(uint32_t crcValue)
+void qvOta_SetCrc(uint32_t crcValue)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaSetCrc", 0);
+    GP_LOG_PRINTF("qvOta_SetCrc", 0);
     gpUpgrade_SetCrc(crcValue);
 }
-qvCHIP_OtaStatus_t qvCHIP_OtaGetHash(uint8_t* calculated_hash, uint32_t length)
+qvOta_Status_t qvOta_GetHash(uint8_t* calculated_hash, uint32_t length)
 {
     if(length != 32)
     {
-        return qvCHIP_OtaStatusInvalidParam;
+        return qvOta_StatusInvalidParam;
     }
     // Finalize the hash computation
     mbedtls_sha256_finish(&payload_sha256_ctx, calculated_hash);
@@ -360,32 +358,32 @@ qvCHIP_OtaStatus_t qvCHIP_OtaGetHash(uint8_t* calculated_hash, uint32_t length)
     // Free the SHA-256 context
     mbedtls_sha256_free(&payload_sha256_ctx);
 
-    return qvCHIP_OtaStatusSuccess;
+    return qvOta_StatusSuccess;
 }
 
-qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingImage(void)
+qvOta_Status_t qvOta_SetPendingImage(void)
 {
     uint32_t swVer = 0;
     uint32_t hwVer = 0;
     uint32_t startAddr = gpUpgrade_GetOtaAreaStartAddress();
     uint32_t imgSz = OtaLastWriteAddress;
 
-    GP_LOG_PRINTF("qvCHIP_OtaSetPendingImage %lx len %ld", 0, startAddr, imgSz);
+    GP_LOG_PRINTF("qvOta_SetPendingImage %lx len %ld", 0, startAddr, imgSz);
 
     // NOTE : In this implemenation the arguments provided in this API are unused.
     // Instead the License area based approach is used where the versions are stored
     // a dedicated programmable memory area during the factory flow.
-    return (qvCHIP_OtaStatus_t)gpUpgrade_SetPendingImage(swVer, hwVer, startAddr, imgSz);
+    return (qvOta_Status_t)gpUpgrade_SetPendingImage(swVer, hwVer, startAddr, imgSz);
 }
 
-qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingBootloader(void)
+qvOta_Status_t qvOta_SetPendingBootloader(void)
 {
     uint32_t startAddr = gpUpgrade_GetOtaAreaStartAddress();
     uint32_t imgSz = OtaLastWriteAddress;
-    GP_LOG_PRINTF("qvCHIP_OtaSetPendingBootloader %lx len %ld", 0, startAddr, imgSz);
+    GP_LOG_PRINTF("qvOta_SetPendingBootloader %lx len %ld", 0, startAddr, imgSz);
     if(imgSz == 0)
     {
-        return (qvCHIP_OtaStatus_t)qvCHIP_OtaStatusInvalidImage;
+        return (qvOta_Status_t)qvOta_StatusInvalidImage;
     }
 
     gpUpgrade_Status_t result;
@@ -393,38 +391,38 @@ qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingBootloader(void)
 
     if(gpUpgrade_StatusSuccess == result)
     {
-        return qvCHIP_OtaStatusSuccess;
+        return qvOta_StatusSuccess;
     }
-    return (qvCHIP_OtaStatus_t)qvCHIP_OtaStatusInvalidImage;
+    return (qvOta_Status_t)qvOta_StatusInvalidImage;
 }
-qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingSecureElement(void)
+qvOta_Status_t qvOta_SetPendingSecureElement(void)
 {
     uint32_t startAddr = gpUpgrade_GetOtaAreaStartAddress();
     uint32_t imgSz = OtaLastWriteAddress;
     gpUpgrade_Status_t result;
-    GP_LOG_PRINTF("qvCHIP_OtaSetPendingSecureElement %lx len %ld", 0, startAddr, imgSz);
+    GP_LOG_PRINTF("qvOta_SetPendingSecureElement %lx len %ld", 0, startAddr, imgSz);
     if(imgSz == 0)
     {
-        return (qvCHIP_OtaStatus_t)qvCHIP_OtaStatusInvalidImage;
+        return (qvOta_Status_t)qvOta_StatusInvalidImage;
     }
 
     result = gpUpgrade_SetPendingSecureElementImage(startAddr, imgSz);
 
     if(gpUpgrade_StatusSuccess == result)
     {
-        return qvCHIP_OtaStatusSuccess;
+        return qvOta_StatusSuccess;
     }
-    return (qvCHIP_OtaStatus_t)qvCHIP_OtaStatusInvalidImage;
+    return (qvOta_Status_t)qvOta_StatusInvalidImage;
 }
 
-void qvCHIP_OtaReset(void)
+void qvOta_Reset(void)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaReset", 0);
+    GP_LOG_PRINTF("qvOta_Reset", 0);
     gpLog_Flush();
     gpUpgrade_Reset();
 }
 
-void gpUpgrade_cbUpgradeHandled(bool upgradeHandled, qvCHIP_OtaStatus_t upgradeStatus)
+void gpUpgrade_cbUpgradeHandled(bool upgradeHandled, qvOta_Status_t upgradeStatus)
 {
     GP_LOG_PRINTF("gpUpgrade_cbUpgradeHandled", 0);
     if(pOtaUpgradeHandledCb != NULL)
@@ -433,30 +431,30 @@ void gpUpgrade_cbUpgradeHandled(bool upgradeHandled, qvCHIP_OtaStatus_t upgradeS
     }
 }
 
-void qvCHIP_OtaSetUpgradeHandledCb(qvCHIP_OtaUpgradeHandledCback_t upgradeHandledCb)
+void qvOta_SetUpgradeHandledCb(qvOta_UpgradeHandledCback_t upgradeHandledCb)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaSetUpgradeHandledCb", 0);
+    GP_LOG_PRINTF("qvOta_SetUpgradeHandledCb", 0);
     pOtaUpgradeHandledCb = upgradeHandledCb;
 }
 
-void qvCHIP_OtaSetHeaderValidationCb(qvCHIP_OtaHeaderValidationCback_t headerValidationCb)
+void qvOta_SetHeaderValidationCb(qvOta_HeaderValidationCback_t headerValidationCb)
 {
-    GP_LOG_PRINTF("qvCHIP_OtaSetHeaderValidationCb", 0);
+    GP_LOG_PRINTF("qvOta_SetHeaderValidationCb", 0);
     pOtaHeaderValidationCb = headerValidationCb;
 }
 #if defined(GP_DIVERSITY_GPHAL_XP4002)
-int qvCHIP_CompareBootloaderVersion(const uint32_t version_a, const uint32_t app_changelist_specifier_a,
-                                    const uint32_t version_b, const uint32_t app_changelist_specifier_b)
+int qvOta_CompareBootloaderVersion(const uint32_t version_a, const uint32_t app_changelist_specifier_a,
+                                   const uint32_t version_b, const uint32_t app_changelist_specifier_b)
 {
     return version_a - version_b;
 }
 
-bool qvCHIP_GetBootloaderVersion(uint32_t* version, uint32_t* app_changelist_specifier, const void* bootloader_header)
+bool qvOta_GetBootloaderVersion(uint32_t* version, uint32_t* app_changelist_specifier, const void* bootloader_header)
 {
     return gpUpgrade_GetBootloaderVersion(version, app_changelist_specifier, bootloader_header);
 }
 
-bool qvCHIP_GetSecureElementVersion(uint32_t* version)
+bool qvOta_GetSecureElementVersion(uint32_t* version)
 {
     uint8_t buffer[128];
     bool result = false;
@@ -474,19 +472,19 @@ bool qvCHIP_GetSecureElementVersion(uint32_t* version)
     return result;
 }
 
-bool qvCHIP_GetApplicationVersionFromHeader(qvCHIP_OtaImageType_t app_type, uint32_t* version_word)
+bool qvOta_GetApplicationVersionFromHeader(qvOta_ImageType_t app_type, uint32_t* version_word)
 {
-    if(qvCHIP_OtaImageTypePrimaryApplication == app_type)
+    if(qvOta_ImageTypePrimaryApplication == app_type)
     {
         /* In case of primary application in dual boot or standalone application,
          * we let the gpUpgrade API take care of finding the correct header. */
         return gpUpgrade_GetApplicationVersionFromHeader(version_word, NULL);
     }
-    else if(qvCHIP_OtaImageTypeSecondaryApplication == app_type)
+    else if(qvOta_ImageTypeSecondaryApplication == app_type)
     {
 #if defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
         /* If the application does not support dual boot it should not accept
-         * qvCHIP_OtaImageTypeSecondaryApplication, return false in this case. */
+         * qvOta_ImageTypeSecondaryApplication, return false in this case. */
         return gpUpgrade_GetSecondaryApplicationVersionFromHeader(version_word, NULL);
 #endif // GP_UPGRADE_DIVERSITY_DUAL_BOOT
     }
@@ -496,17 +494,17 @@ bool qvCHIP_GetApplicationVersionFromHeader(qvCHIP_OtaImageType_t app_type, uint
 
 #endif
 
-bool qvCHIP_OtaVerifyContentHash()
+bool qvOta_VerifyContentHash()
 {
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
 
     uint8_t index = otaProgressHeader.currentImageIndex;
-    qvCHIP_Ota_SubImageHeader_t header = otaProgressHeader.imageHeaders[index];
+    qvOta_SubImageHeader_t header = otaProgressHeader.imageHeaders[index];
 
     uint8_t calculated_hash[32]; // Buffer to hold the calculated hash
 
-    qvCHIP_OtaGetHash(calculated_hash, 32);
+    qvOta_GetHash(calculated_hash, 32);
     // Compare the calculated hash with the expected hash
     if(memcmp(calculated_hash, header.contentHash, 32) == 0)
     {
@@ -576,41 +574,40 @@ bool verify_signature(uint8_t* header, uint16_t header_size, uint8_t* signature)
     return true;
 }
 
-qvCHIP_OtaStatus_t qvCHIP_OtaValidateandStoreHeader(const uint8_t* header, uint16_t data_size,
-                                                    uint16_t* header_size_out, const uint8_t* public_key,
-                                                    size_t public_key_size)
+qvOta_Status_t qvOta_ValidateandStoreHeader(const uint8_t* header, uint16_t data_size, uint16_t* header_size_out,
+                                            const uint8_t* public_key, size_t public_key_size)
 {
     uint16_t header_size;
     if(header == NULL || header_size_out == NULL)
     {
-        return qvCHIP_OtaStatusInvalidParam;
+        return qvOta_StatusInvalidParam;
     }
     uint8_t nbr_of_images = header[2]; // FIXME
-    header_size = 4 + nbr_of_images * sizeof(qvCHIP_Ota_SubImageHeader_t);
+    header_size = 4 + nbr_of_images * sizeof(qvOta_SubImageHeader_t);
 
     uint8_t* signature = (uint8_t*)&header[header_size]; // signature follows header, header_size excludes signature
     if(true != verify_signature((uint8_t*)header, header_size, signature))
     {
-        return qvCHIP_OtaStatusInvalidImage;
+        return qvOta_StatusInvalidImage;
     }
     GP_LOG_SYSTEM_PRINTF("Header signature verify succeeded !", 0);
 
     // Initialize structure to hold header information and upgrade progress, and store to NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader = {0};
+    qvOta_ProgressStorage_t otaProgressHeader = {0};
     uint8_t offset = 4; // after header version and header size
     uint8_t imageIndex = 0;
-    while((offset + sizeof(qvCHIP_Ota_SubImageHeader_t) <= data_size) && (imageIndex < nbr_of_images))
+    while((offset + sizeof(qvOta_SubImageHeader_t) <= data_size) && (imageIndex < nbr_of_images))
     {
-        MEMCPY(&otaProgressHeader.imageHeaders[imageIndex], &header[offset], sizeof(qvCHIP_Ota_SubImageHeader_t));
-        GP_LOG_PRINTF("qvCHIP_OtaValidateandStoreHeader: imageType: %d", 0,
+        MEMCPY(&otaProgressHeader.imageHeaders[imageIndex], &header[offset], sizeof(qvOta_SubImageHeader_t));
+        GP_LOG_PRINTF("qvOta_ValidateandStoreHeader: imageType: %d", 0,
                       otaProgressHeader.imageHeaders[imageIndex].imageIdentifier);
         imageIndex += 1;
-        offset += sizeof(qvCHIP_Ota_SubImageHeader_t);
+        offset += sizeof(qvOta_SubImageHeader_t);
     }
     // If we have fewer images than the maximum we can accommodate, set next image to invalid type
     if(imageIndex < QVCHIP_OTA_MAX_IMAGES)
     {
-        otaProgressHeader.imageHeaders[imageIndex].imageIdentifier = qvCHIP_OtaImageTypeInvalid;
+        otaProgressHeader.imageHeaders[imageIndex].imageIdentifier = qvOta_ImageTypeInvalid;
     }
     (*header_size_out) = header_size + PRIMARY_HEADER_SIGNATURE_SIZE;
     otaProgressHeader.currentImageIndex = 0;
@@ -618,12 +615,12 @@ qvCHIP_OtaStatus_t qvCHIP_OtaValidateandStoreHeader(const uint8_t* header, uint1
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
 
-    return qvCHIP_OtaStatusSuccess;
+    return qvOta_StatusSuccess;
 }
 
-uint8_t qvCHIP_OtaGetCurrentImage(qvCHIP_Ota_SubImageHeader_t* imageHeader, qvCHIP_OtaImageDownloadState_t* imageState)
+uint8_t qvOta_GetCurrentImage(qvOta_SubImageHeader_t* imageHeader, qvOta_ImageDownloadState_t* imageState)
 {
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
 
     // Invalid index if provided buffers are null
     if((imageHeader == NULL) || (imageState == NULL))
@@ -632,8 +629,8 @@ uint8_t qvCHIP_OtaGetCurrentImage(qvCHIP_Ota_SubImageHeader_t* imageHeader, qvCH
     }
 
     // Read header from NVM
-    qvCHIP_OtaStatus_t res = OtaReadProgressInfo(&otaProgressHeader);
-    if(res != qvCHIP_OtaStatusSuccess)
+    qvOta_Status_t res = OtaReadProgressInfo(&otaProgressHeader);
+    if(res != qvOta_StatusSuccess)
     {
         return 0xFF;
     }
@@ -646,33 +643,32 @@ uint8_t qvCHIP_OtaGetCurrentImage(qvCHIP_Ota_SubImageHeader_t* imageHeader, qvCH
     uint8_t index = otaProgressHeader.currentImageIndex;
 
     if((index >= QVCHIP_OTA_MAX_IMAGES) ||
-       (otaProgressHeader.imageHeaders[index].imageIdentifier == qvCHIP_OtaImageTypeInvalid))
+       (otaProgressHeader.imageHeaders[index].imageIdentifier == qvOta_ImageTypeInvalid))
     {
         return 0xFF;
     }
 
-    MEMCPY(imageHeader, &otaProgressHeader.imageHeaders[index], sizeof(qvCHIP_Ota_SubImageHeader_t));
+    MEMCPY(imageHeader, &otaProgressHeader.imageHeaders[index], sizeof(qvOta_SubImageHeader_t));
     *imageState = otaProgressHeader.imageState[index];
-    GP_LOG_PRINTF("qvCHIP_OtaGetCurrentImage: %d id: %x", 0, index,
-                  otaProgressHeader.imageHeaders[index].imageIdentifier);
+    GP_LOG_PRINTF("qvOta_GetCurrentImage: %d id: %x", 0, index, otaProgressHeader.imageHeaders[index].imageIdentifier);
 
     return index;
 }
 
-void qvCHIP_OtaResetProgressInfo(void)
+void qvOta_ResetProgressInfo(void)
 {
-    qvCHIP_OtaProgressStorage_t otaProgressHeader = {0};
-    GP_LOG_PRINTF("qvCHIP_OtaResetProgressInfo", 0);
+    qvOta_ProgressStorage_t otaProgressHeader = {0};
+    GP_LOG_PRINTF("qvOta_ResetProgressInfo", 0);
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
 }
 
-bool qvCHIP_OtaImageDownloadInProgress(void)
+bool qvOta_ImageDownloadInProgress(void)
 {
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
-    GP_LOG_PRINTF("qvCHIP_OtaImageDownloadInProgress: current image index is %d, block size is %lu", 0,
+    GP_LOG_PRINTF("qvOta_ImageDownloadInProgress: current image index is %d, block size is %lu", 0,
                   otaProgressHeader.currentImageIndex, otaProgressHeader.blockSize);
 
     if((0xFF != otaProgressHeader.currentImageIndex) && (otaProgressHeader.currentImageIndex < QVCHIP_OTA_MAX_IMAGES) &&
@@ -684,93 +680,92 @@ bool qvCHIP_OtaImageDownloadInProgress(void)
     return false;
 }
 
-void qvCHIP_OtaSetImageState(qvCHIP_OtaImageDownloadState_t newState)
+void qvOta_SetImageState(qvOta_ImageDownloadState_t newState)
 {
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
 
     uint8_t index = otaProgressHeader.currentImageIndex;
     otaProgressHeader.imageState[index] = newState;
-    //    GP_LOG_PRINTF("qvCHIP_OtaSetImageState: %d", 0, newState);
+    //    GP_LOG_PRINTF("qvOta_SetImageState: %d", 0, newState);
 
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
 }
 
-void qvCHIP_OtaSetBlockSize(uint32_t blockSize)
+void qvOta_SetBlockSize(uint32_t blockSize)
 {
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
 
     otaProgressHeader.blockSize = blockSize;
-    //   GP_LOG_PRINTF("qvCHIP_OtaSetBlockSize: %lu", 0, blockSize);
+    //   GP_LOG_PRINTF("qvOta_SetBlockSize: %lu", 0, blockSize);
 
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
 }
 
-uint32_t qvCHIP_OtaGetBlockSize(void)
+uint32_t qvOta_GetBlockSize(void)
 {
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
-    //    GP_LOG_PRINTF("qvCHIP_OtaGetBlockSize: %lu", 0, otaProgressHeader.blockSize);
+    //    GP_LOG_PRINTF("qvOta_GetBlockSize: %lu", 0, otaProgressHeader.blockSize);
 
     return otaProgressHeader.blockSize;
 }
 
-void qvCHIP_OtaSetLastProvider(uint64_t nodeId, uint16_t endpoint, uint8_t fabricIndex)
+void qvOta_SetLastProvider(uint64_t nodeId, uint16_t endpoint, uint8_t fabricIndex)
 {
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
 
     otaProgressHeader.lastUsedProviderNodeID = nodeId;
     otaProgressHeader.lastUsedProviderEndpoint = endpoint;
     otaProgressHeader.lastUsedProviderFabricIndex = fabricIndex;
 
-    GP_LOG_PRINTF("qvCHIP_OtaSetLastProvider: endpoint - %i, fabric - %u", 0,
-                  otaProgressHeader.lastUsedProviderEndpoint, otaProgressHeader.lastUsedProviderFabricIndex);
+    GP_LOG_PRINTF("qvOta_SetLastProvider: endpoint - %i, fabric - %u", 0, otaProgressHeader.lastUsedProviderEndpoint,
+                  otaProgressHeader.lastUsedProviderFabricIndex);
 
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
 }
 
-bool qvCHIP_OtaGetLastProvider(uint64_t* nodeId, uint16_t* endpoint, uint8_t* fabricIndex)
+bool qvOta_GetLastProvider(uint64_t* nodeId, uint16_t* endpoint, uint8_t* fabricIndex)
 {
     if((nodeId == NULL) || (endpoint == NULL) || (fabricIndex == NULL))
     {
         return false;
     }
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
     *nodeId = otaProgressHeader.lastUsedProviderNodeID;
     *endpoint = otaProgressHeader.lastUsedProviderEndpoint;
     *fabricIndex = otaProgressHeader.lastUsedProviderFabricIndex;
-    GP_LOG_PRINTF("qvCHIP_OtaGetLastProvider: endpoint - %i, fabric - %u", 0,
-                  otaProgressHeader.lastUsedProviderEndpoint, otaProgressHeader.lastUsedProviderFabricIndex);
+    GP_LOG_PRINTF("qvOta_GetLastProvider: endpoint - %i, fabric - %u", 0, otaProgressHeader.lastUsedProviderEndpoint,
+                  otaProgressHeader.lastUsedProviderFabricIndex);
 
     return true;
 }
 
-uint8_t qvCHIP_OtaGoNextImage(void)
+uint8_t qvOta_GoNextImage(void)
 {
     // Read header from NVM
-    qvCHIP_OtaProgressStorage_t otaProgressHeader;
+    qvOta_ProgressStorage_t otaProgressHeader;
     OtaReadProgressInfo(&otaProgressHeader);
 
     otaProgressHeader.currentImageIndex += 1;
     if(otaProgressHeader.currentImageIndex > QVCHIP_OTA_MAX_IMAGES ||
-       otaProgressHeader.imageHeaders[otaProgressHeader.currentImageIndex].imageIdentifier ==
-           qvCHIP_OtaImageTypeInvalid)
+       otaProgressHeader.imageHeaders[otaProgressHeader.currentImageIndex].imageIdentifier == qvOta_ImageTypeInvalid)
     {
         otaProgressHeader.currentImageIndex = 0xFF;
     }
 
-    GP_LOG_PRINTF("qvCHIP_OtaGoNextImage: %d", 0, otaProgressHeader.currentImageIndex);
+    GP_LOG_PRINTF("qvOta_GoNextImage: %d", 0, otaProgressHeader.currentImageIndex);
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
 

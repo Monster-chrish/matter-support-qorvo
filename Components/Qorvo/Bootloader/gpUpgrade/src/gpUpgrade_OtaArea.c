@@ -91,8 +91,8 @@ const UInt32 appImageLowerFlashStart = ((UInt32) &__app_Start__) - GP_MM_FLASH_S
 
 #if(defined(GP_UPGRADE_DIVERSITY_USE_EXTSTORAGE) && !defined(GP_UPGRADE_DIVERSITY_USE_INTSTORAGE)) ||                  \
     defined(GP_UPGRADE_DIVERSITY_COMPRESSION) || defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
-extern const UInt32 upgrade_image_user_license_start__;
-const UInt32 upgImageUserLicenseStart = ((UInt32) &upgrade_image_user_license_start__);       /* from linker */
+extern const UInt32 bootloader_metadata_start__;
+const UInt32 bootloaderMetadataStart = ((UInt32)&bootloader_metadata_start__); /* from linker */
 #endif
 #endif /* defined(GP_DIVERSITY_APP_LICENSE_BASED_BOOT) || defined(GP_DIVERSITY_APPUC_FW_HEADER) */
 

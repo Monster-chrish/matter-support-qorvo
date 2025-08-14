@@ -224,6 +224,11 @@ void Nvm_CheckConsistency(void)
 #ifdef GP_NVM_USE_ASSERT_SAFETY_NET
     Nvm_DisableSafetyNet();
 #endif //#ifdef GP_NVM_USE_ASSERT_SAFETY_NET
+#if defined(GP_DIVERSITY_GPHAL_XP4002) && defined(GP_COMP_CHIPEMU)
+    //TODO: fix: SFW-1663
+
+    Nvm_FreeTagCache();
+#endif
 }
 
 void Nvm_Access(UInt8 componentId, UInt8 tagId, UInt8* pRamLocation, UInt8 accessType)
@@ -401,6 +406,11 @@ void gpNvm_Init(void)
 
     Nvm_Init();
 
+#if defined(GP_DIVERSITY_GPHAL_XP4002) && defined(GP_COMP_CHIPEMU)
+    //TODO: fix: SFW-1663
+
+    Nvm_BuildTagCache();
+#endif
 
 
     gpNvm_RegisterElement(&gpNvm_NvmElement_NvmType);
@@ -414,6 +424,11 @@ void gpNvm_DeInit(void)
 {
     MEMSET(&Nvm_Tags, 0, sizeof(Nvm_Tags));
 
+#if defined(GP_DIVERSITY_GPHAL_XP4002) && defined(GP_COMP_CHIPEMU)
+    //TODO: fix: SFW-1663
+
+    Nvm_DeInit();
+#endif
 }
 
 gpNvm_Result_t gpNvm_GetNvmType(UInt8* pNvmType)

@@ -161,7 +161,6 @@
 #define gpHci_OpCodeLeBigTerminateSync                                         0x206C
 #define gpHci_OpCodeLeSetupIsoDataPath                                         0x206E
 #define gpHci_OpCodeLeRemoveIsoDataPath                                        0x206F
-#define gpHci_OpCodeLeReadIsoLinkQuality                                       0x2075
 #define gpHci_OpCodeLeReadIsoTxSync                                            0x2061
 #define gpHci_OpCodeLeIsoTxTest                                                0x2070
 #define gpHci_OpCodeLeIsoRxTest                                                0x2071

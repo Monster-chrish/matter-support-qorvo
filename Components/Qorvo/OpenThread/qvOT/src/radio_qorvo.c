@@ -60,6 +60,7 @@
 
 #include "global.h"
 #include "radio_qorvo.h"
+#include "radio_qorvo_defs.h"
 #include "alarm_qorvo.h"
 #include "gpAssert.h"
 #include "gpEncryption.h"
@@ -69,6 +70,7 @@
 #include "gpMacDispatcher.h"
 #include "gpPd.h"
 #include "gpSched.h"
+#include "gpSched_runOn.h"
 
 #ifdef GP_MACCORE_DIVERSITY_REGIONALDOMAINSETTINGS
 #include "regional_settings_qorvo.h"
@@ -96,7 +98,9 @@ GP_COMPILE_TIME_VERIFY(HAL_DEFAULT_GOTOSLEEP_THRES > 0);
 #define QVOT_FTD 0
 #endif // QVOT_MAX_CHILDREN
 
+#ifndef QVOT_DATA_PENDING_MODE
 #define QVOT_DATA_PENDING_MODE gpMacCore_DataPendingModeMac802154
+#endif // QVOT_DATA_PENDING_MODE
 #if QVOT_FTD && (QVOT_DATA_PENDING_MODE == gpMacCore_DataPendingModeForNonNeighbourDevices)
 #define QVOT_NEIGHBOUR_CALLBACK
 #endif // QVOT_FTD && (QVOT_DATA_PENDING_MODE == QVOT_DATA_PENDING_MODE_ZIGBEE)
@@ -125,6 +129,12 @@ GP_COMPILE_TIME_VERIFY(HAL_DEFAULT_GOTOSLEEP_THRES > 0);
 #define QVOT_REGION_DEFAULT ISO3166_TO_UINT16(CountryCode_WorldWide)
 #endif // GP_MACCORE_DIVERSITY_REGIONALDOMAINSETTINGS
 
+#ifdef GP_MACCORE_DIVERSITY_TIMEDTX
+#ifndef QVOT_CSL_TX_OFFSET
+#define QVOT_CSL_TX_OFFSET 0
+#endif // QVOT_CSL_TX_OFFSET
+#endif // GP_MACCORE_DIVERSITY_TIMEDTX
+
 /*****************************************************************************
  *                    Static Function Prototypes
  *****************************************************************************/
@@ -142,6 +152,23 @@ static void gpMacDispatcher_cbDataConfirm(gpMacCore_Result_t status, uint8_t msd
 static void gpMacDispatcher_cbDriverResetIndication(gpMacCore_Result_t status, gpMacCore_StackId_t stackId);
 
 static void gpMacDispatcher_cbSecurityFrameCounterIndication(uint32_t frameCounter, gpMacDispatcher_StackId_t stackId);
+
+static bool qorvoValidStackId(gpMacCore_StackId_t stackId);
+static otError qorvoToThreadError(gpMacCore_Result_t res);
+static uint8_t qorvoGetFrameCounterIndex(uint8_t* frame);
+#ifdef GP_MACCORE_DIVERSITY_RX_WINDOWS
+static void qorvoRadioCslDisable(void* arg);
+#endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
+
+#ifdef QVOT_NEIGHBOUR_CALLBACK
+static void qorvoRadioHandleChild(uint16_t aShortAddress, const uint8_t* aExtAddress, bool add);
+#endif // QVOT_NEIGHBOUR_CALLBACK
+
+static uint32_t qorvoRadioReset_Internal(void* arg);
+
+/*****************************************************************************
+ *                    Static Data Definitions
+ *****************************************************************************/
 
 static const gpMacDispatcher_Callbacks_t mac802154_callbacks = {
     gpMacDispatcher_cbDataIndication,
@@ -164,23 +191,6 @@ static const gpMacDispatcher_Callbacks_t mac802154_callbacks = {
     gpMacDispatcher_cbDriverResetIndication,
     NULL, // gpMacDispatcher_cbPollNotify,
     gpMacDispatcher_cbSecurityFrameCounterIndication};
-
-static bool qorvoValidStackId(gpMacCore_StackId_t stackId);
-static otError qorvoToThreadError(gpMacCore_Result_t res);
-static uint8_t qorvoGetFrameCounterIndex(uint8_t* frame);
-#ifdef GP_MACCORE_DIVERSITY_RX_WINDOWS
-static void qorvoRadioCslDisable(void* arg);
-#endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
-
-#ifdef QVOT_NEIGHBOUR_CALLBACK
-static void qorvoRadioHandleChild(uint16_t aShortAddress, const uint8_t* aExtAddress, bool add);
-#endif // QVOT_NEIGHBOUR_CALLBACK
-
-#ifdef GP_MACCORE_DIVERSITY_TIMEDTX
-#ifndef QVOT_CSL_TX_OFFSET
-#define QVOT_CSL_TX_OFFSET 0
-#endif // QVOT_CSL_TX_OFFSET
-#endif // GP_MACCORE_DIVERSITY_TIMEDTX
 
 /*****************************************************************************
  *                    Type Definitions
@@ -248,6 +258,15 @@ const int16_t qorvo_csl_tx_offset = QVOT_CSL_TX_OFFSET;
 /*****************************************************************************
  *                    Static Function Definitions
  *****************************************************************************/
+
+static inline void runRadioFunction(uint32_t (*func)(void* arg), void* arg)
+{
+#ifdef GP_DIVERSITY_FREERTOS
+    gpSched_RunOn(func, arg);
+#else
+    func(arg);
+#endif // GP_DIVERSITY_FREERTOS
+}
 
 #ifdef QVOT_FILE_LOG
 static void qorvoOpenLogFile(void)
@@ -427,9 +446,9 @@ static void qorvoRadioHandleChild(uint16_t aShortAddress, const uint8_t* aExtAdd
  *                    gpMacDispatcher callbacks
  *****************************************************************************/
 
-void gpMacDispatcher_cbDataIndication(const gpMacCore_AddressInfo_t* pSrcAddrInfo,
-                                      const gpMacCore_AddressInfo_t* pDstAddrInfo, uint8_t dsn,
-                                      gpMacCore_Security_t* pSecOptions, gpPd_Loh_t pdLoh, gpMacCore_StackId_t stackId)
+static void gpMacDispatcher_cbDataIndication(
+    const gpMacCore_AddressInfo_t* pSrcAddrInfo, const gpMacCore_AddressInfo_t* pDstAddrInfo, uint8_t dsn,
+    gpMacCore_Security_t* pSecOptions, gpPd_Loh_t pdLoh, gpMacCore_StackId_t stackId)
 {
     /* Note: the cbDataIndication is used for reporting
      * - Received data/command frames
@@ -531,7 +550,7 @@ void gpMacDispatcher_cbDataIndication(const gpMacCore_AddressInfo_t* pSrcAddrInf
     }
 }
 
-void gpMacDispatcher_cbDataConfirm(gpMacCore_Result_t status, uint8_t msduHandle, gpMacCore_StackId_t stackId)
+static void gpMacDispatcher_cbDataConfirm(gpMacCore_Result_t status, uint8_t msduHandle, gpMacCore_StackId_t stackId)
 {
     if(!qorvoValidStackId(stackId))
     {
@@ -649,7 +668,7 @@ void gpMacDispatcher_cbScanConfirm(gpMacCore_Result_t status, gpMacCore_ScanType
 }
 #endif // GP_MACCORE_DIVERSITY_SCAN_ORIGINATOR
 
-void gpMacDispatcher_cbDriverResetIndication(gpMacCore_Result_t status, gpMacCore_StackId_t stackId)
+static void gpMacDispatcher_cbDriverResetIndication(gpMacCore_Result_t status, gpMacCore_StackId_t stackId)
 {
     NOT_USED(status);
 
@@ -664,7 +683,7 @@ void gpMacDispatcher_cbDriverResetIndication(gpMacCore_Result_t status, gpMacCor
     openThreadStackId = gpMacDispatcher_RegisterNetworkStack(&openThreadStringId);
     gpMacDispatcher_RegisterCallbacks(openThreadStackId, (gpMacDispatcher_Callbacks_t*)&mac802154_callbacks);
 
-    qorvoRadioReset();
+    qorvoRadioReset_Internal(NULL);
     gpMacDispatcher_SetRxOnWhenIdle(qorvoRadioRxOnWhenIdle, openThreadStackId);
     gpMacDispatcher_SetExtendedAddress(&qorvoRadioExtendedMac, openThreadStackId);
     gpMacDispatcher_SetShortAddress(qorvoRadioShortAddress, openThreadStackId);
@@ -675,8 +694,10 @@ void gpMacDispatcher_cbDriverResetIndication(gpMacCore_Result_t status, gpMacCor
  *                    Public Function Definitions
  *****************************************************************************/
 
-void qorvoRadioReset(void)
+static uint32_t qorvoRadioReset_Internal(void* arg)
 {
+    NOT_USED(arg);
+
     gpMacDispatcher_Reset(true, openThreadStackId);
     GP_LOG_PRINTF(LOG_PREFIX "otst=%d bl=%x", 0, openThreadStackId, 0xFF);
     // For simplicity Zigbee mode is selected always
@@ -702,10 +723,19 @@ void qorvoRadioReset(void)
 #endif // QVOT_THREAD_1_2
     qorvoThreadChannel = GP_MACCORE_INVALID_CHANNEL;
 
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
-void qorvoRadioInit(void)
+void qorvoRadioReset(void)
 {
+    runRadioFunction(qorvoRadioReset_Internal, NULL);
+}
+
+static uint32_t qorvoRadioInit_Internal(void* arg)
+{
+    NOT_USED(arg);
+
     const gpMacDispatcher_StringIdentifier_t openThreadStringId = {{XSTRINGIFY(OPENTHREAD_STRING_IDENTIFIER)}};
 
     sTransmitFrame.mLength = 0;
@@ -717,7 +747,7 @@ void qorvoRadioInit(void)
     openThreadStackId = gpMacDispatcher_RegisterNetworkStack((gpMacDispatcher_StringIdentifier_t*)&openThreadStringId);
     gpMacDispatcher_RegisterCallbacks(openThreadStackId, (gpMacDispatcher_Callbacks_t*)&mac802154_callbacks);
 
-    qorvoRadioReset();
+    qorvoRadioReset_Internal(NULL);
 
     // Save initial IEEE MAC address
     gpMacDispatcher_GetExtendedAddress(&qorvoOriginalExtendedMac, openThreadStackId);
@@ -729,10 +759,20 @@ void qorvoRadioInit(void)
     qorvoOpenLogFile();
 #endif // QVOT_FILE_LOG
 
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
-otError qorvoRadioTransmit(otRadioFrame* aFrame)
+void qorvoRadioInit(void)
 {
+    runRadioFunction(qorvoRadioInit_Internal, NULL);
+}
+
+static uint32_t qorvoRadioTransmit_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    otRadioFrame* aFrame = (otRadioFrame*)((runOnParam_t*)arg)->radioTransmit.aFrame;
+
     uint8_t offset = 0;
     gpPd_Loh_t pdLoh;
     gpMacCore_Security_t secOptions;
@@ -745,7 +785,8 @@ otError qorvoRadioTransmit(otRadioFrame* aFrame)
     if(pdLoh.handle == GP_PD_INVALID_HANDLE)
     {
         GP_LOG_SYSTEM_PRINTF(LOG_PREFIX "WARN: no more pd handles!", 0);
-        return OT_ERROR_NO_BUFS;
+        ((runOnParam_t*)arg)->radioTransmit.err = OT_ERROR_NO_BUFS;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     pdLoh.length = aFrame->mLength - offset;
@@ -758,7 +799,8 @@ otError qorvoRadioTransmit(otRadioFrame* aFrame)
     {
         GP_ASSERT_DEV_INT(aFrame->mChannel >= 11);
         GP_ASSERT_DEV_INT(aFrame->mChannel <= 26);
-        return OT_ERROR_INVALID_ARGS;
+        ((runOnParam_t*)arg)->radioTransmit.err = OT_ERROR_INVALID_ARGS;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     // If we want to transmit on a different channel we need to make gpMacDispatcher aware.
@@ -837,7 +879,8 @@ otError qorvoRadioTransmit(otRadioFrame* aFrame)
             aFrame->mInfo.mTxInfo.mIsHeaderUpdated, aFrame->mInfo.mTxInfo.mMaxFrameRetries,
             (unsigned long)aFrame->mInfo.mTxInfo.mTxDelayBaseTime, (unsigned long)aFrame->mInfo.mTxInfo.mTxDelay);
 
-        return qorvoToThreadError(result);
+        ((runOnParam_t*)arg)->radioTransmit.err = qorvoToThreadError(result);
+        return GPSCHED_RUNON_STATUS_OK;
     }
 #endif // GP_MACCORE_DIVERSITY_TIMEDTX
 
@@ -848,7 +891,24 @@ otError qorvoRadioTransmit(otRadioFrame* aFrame)
                   aFrame->mInfo.mTxInfo.mMaxFrameRetries);
 
     sTransmitFrame.mLength = aFrame->mLength;
-    return OT_ERROR_NONE;
+
+    ((runOnParam_t*)arg)->radioTransmit.err = OT_ERROR_NONE;
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
+otError qorvoRadioTransmit(otRadioFrame* aFrame)
+{
+    runOnParam_t param = {
+        .radioTransmit =
+            {
+                .aFrame = (uintptr_t)aFrame,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioTransmit_Internal, (void*)&param);
+
+    return param.radioTransmit.err;
 }
 
 void gpMacDispatcher_cbSecurityFrameCounterIndication(uint32_t frameCounter, gpMacDispatcher_StackId_t stackId)
@@ -874,8 +934,11 @@ void qorvoRadioGetIeeeEui64(uint8_t* aIeeeEui64)
     GP_LOG_PRINTF(LOG_PREFIX "otPlatRadioGetIeeeEui64 = " LOG_EXT_ADDRESS, 0, LOG_EXT_ADDRESS_VALUE(aIeeeEui64));
 }
 
-void qorvoRadioSetCurrentChannel(uint8_t channel)
+static uint32_t qorvoRadioSetCurrentChannel_Internal(void* arg)
 {
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint8_t channel = ((runOnParam_t*)arg)->radioSetCurrentChannel.channel;
+
     if(qorvoThreadChannel == GP_MACCORE_INVALID_CHANNEL)
     {
         // No Thread channel known, accept channel
@@ -900,34 +963,102 @@ void qorvoRadioSetCurrentChannel(uint8_t channel)
     {
         // Channel doesn't change
     }
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
-void qorvoRadioSetRxOnWhenIdle(bool rxOnWhenIdle)
+void qorvoRadioSetCurrentChannel(uint8_t channel)
 {
+    runOnParam_t param = {
+        .radioSetCurrentChannel =
+            {
+                .channel = channel,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetCurrentChannel_Internal, (void*)&param);
+}
+
+static uint32_t qorvoRadioSetRxOnWhenIdle_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    bool rxOnWhenIdle = ((runOnParam_t*)arg)->radioSetRxOnWhenIdle.rxOnWhenIdle;
+
     {
         // store the new value of rxOnWhenIdle
         qorvoRadioRxOnWhenIdle = rxOnWhenIdle;
         gpMacDispatcher_SetRxOnWhenIdle(rxOnWhenIdle, openThreadStackId);
     }
     GP_LOG_PRINTF(LOG_PREFIX "RxOnWhenIdle: %u", 0, rxOnWhenIdle);
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
+void qorvoRadioSetRxOnWhenIdle(bool rxOnWhenIdle)
+{
+    runOnParam_t param = {
+        .radioSetRxOnWhenIdle =
+            {
+                .rxOnWhenIdle = rxOnWhenIdle,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetRxOnWhenIdle_Internal, (void*)&param);
+}
+
+static uint32_t qorvoRadioSetPanId_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint16_t panid = (uint16_t)((runOnParam_t*)arg)->radioSetPanId.panid;
+
+    GP_LOG_PRINTF(LOG_PREFIX "SetPanId: 0x%04x", 0, panid);
+    qorvoRadioPanId = panid;
+    gpMacDispatcher_SetPanId(panid, openThreadStackId);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 void qorvoRadioSetPanId(uint16_t panid)
 {
-    GP_LOG_PRINTF(LOG_PREFIX "SetPanId: 0x%04x", 0, panid);
-    qorvoRadioPanId = panid;
-    gpMacDispatcher_SetPanId(panid, openThreadStackId);
+    runOnParam_t param = {
+        .radioSetPanId =
+            {
+                .panid = panid,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetPanId_Internal, (void*)&param);
+}
+
+static uint32_t qorvoRadioSetExtendedAddress_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    const uint8_t* address = (const uint8_t*)((runOnParam_t*)arg)->radioSetExtendedAddress.address;
+
+    MEMCPY(&qorvoRadioExtendedMac, address, sizeof(MACAddress_t));
+    GP_LOG_PRINTF(LOG_PREFIX "SetExtendedAddress: " LOG_EXT_ADDRESS, 0, LOG_EXT_ADDRESS_VALUE(address));
+    gpMacDispatcher_SetExtendedAddress(&qorvoRadioExtendedMac, openThreadStackId);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 void qorvoRadioSetExtendedAddress(const uint8_t* address)
 {
-    MEMCPY(&qorvoRadioExtendedMac, address, sizeof(MACAddress_t));
-    GP_LOG_PRINTF(LOG_PREFIX "SetExtendedAddress: " LOG_EXT_ADDRESS, 0, LOG_EXT_ADDRESS_VALUE(address));
-    gpMacDispatcher_SetExtendedAddress(&qorvoRadioExtendedMac, openThreadStackId);
+    runOnParam_t param = {
+        .radioSetExtendedAddress =
+            {
+                .address = (uintptr_t)address,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetExtendedAddress_Internal, (void*)&param);
 }
 
-void qorvoRadioSetShortAddress(uint16_t address)
+static uint32_t qorvoRadioSetShortAddress_Internal(void* arg)
 {
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint16_t address = ((runOnParam_t*)arg)->radioSetShortAddress.address;
+
     GP_LOG_PRINTF(LOG_PREFIX "SetShortAddress: 0x%04x", 0, address);
     qorvoRadioShortAddress = address;
     gpMacDispatcher_SetShortAddress(address, openThreadStackId);
@@ -946,6 +1077,20 @@ void qorvoRadioSetShortAddress(uint16_t address)
         gpMacDispatcher_ClearNeighbours(openThreadStackId);
     }
 #endif // QVOT_NEIGHBOUR_CALLBACK
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
+void qorvoRadioSetShortAddress(uint16_t address)
+{
+    runOnParam_t param = {
+        .radioSetShortAddress =
+            {
+                .address = address,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetShortAddress_Internal, (void*)&param);
 }
 
 void qorvoRadioEnableSrcMatch(bool aEnable)
@@ -954,8 +1099,12 @@ void qorvoRadioEnableSrcMatch(bool aEnable)
     NOT_USED(aEnable);
 }
 
-otError qorvoRadioAddSrcMatchShortEntry(const uint16_t aShortAddress, uint16_t panid)
+static uint32_t qorvoRadioAddSrcMatchShortEntry_Internal(void* arg)
 {
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    const uint16_t aShortAddress = ((runOnParam_t*)arg)->radioAddSrcMatchShortEntry.aShortAddress;
+    uint16_t panid = ((runOnParam_t*)arg)->radioAddSrcMatchShortEntry.panid;
+
     gpMacCore_Result_t res = gpMacCore_ResultSuccess;
     gpMacCore_AddressInfo_t addrInfo;
 
@@ -965,11 +1114,33 @@ otError qorvoRadioAddSrcMatchShortEntry(const uint16_t aShortAddress, uint16_t p
 
     res = gpMacDispatcher_DataPending_QueueAdd(&addrInfo, openThreadStackId);
     GP_LOG_PRINTF(LOG_PREFIX "Add SrcMatchEntry (res: %u): panid: %04x, addr: %04x", 0, res, panid, aShortAddress);
-    return qorvoToThreadError(res);
+    ((runOnParam_t*)arg)->radioAddSrcMatchShortEntry.err = qorvoToThreadError(res);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
-otError qorvoRadioAddSrcMatchExtEntry(const uint8_t* aExtAddress, uint16_t panid)
+otError qorvoRadioAddSrcMatchShortEntry(const uint16_t aShortAddress, uint16_t panid)
 {
+    runOnParam_t param = {
+        .radioAddSrcMatchShortEntry =
+            {
+                .aShortAddress = aShortAddress,
+                .panid = panid,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioAddSrcMatchShortEntry_Internal, (void*)&param);
+
+    return param.radioAddSrcMatchShortEntry.err;
+}
+
+static uint32_t qorvoRadioAddSrcMatchExtEntry_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint16_t panid = ((runOnParam_t*)arg)->radioAddSrcMatchExtEntry.panid;
+    const uint8_t* aExtAddress = (const uint8_t*)((runOnParam_t*)arg)->radioAddSrcMatchExtEntry.aExtAddress;
+
     gpMacCore_Result_t res = gpMacCore_ResultSuccess;
     gpMacCore_AddressInfo_t addrInfo;
 
@@ -980,11 +1151,33 @@ otError qorvoRadioAddSrcMatchExtEntry(const uint8_t* aExtAddress, uint16_t panid
     res = gpMacDispatcher_DataPending_QueueAdd(&addrInfo, openThreadStackId);
     GP_LOG_PRINTF(LOG_PREFIX "Add SrcMatchEntry (res: %u): panid: %04x, addr: " LOG_EXT_ADDRESS, 0, res, panid,
                   LOG_EXT_ADDRESS_VALUE(aExtAddress));
-    return qorvoToThreadError(res);
+    ((runOnParam_t*)arg)->radioAddSrcMatchExtEntry.err = qorvoToThreadError(res);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
-otError qorvoRadioClearSrcMatchShortEntry(const uint16_t aShortAddress, uint16_t panid)
+otError qorvoRadioAddSrcMatchExtEntry(const uint8_t* aExtAddress, uint16_t panid)
 {
+    runOnParam_t param = {
+        .radioAddSrcMatchExtEntry =
+            {
+                .panid = panid,
+                .aExtAddress = (uintptr_t)aExtAddress,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioAddSrcMatchExtEntry_Internal, (void*)&param);
+
+    return param.radioAddSrcMatchExtEntry.err;
+}
+
+static uint32_t qorvoRadioClearSrcMatchShortEntry_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    const uint16_t aShortAddress = ((runOnParam_t*)arg)->radioClearSrcMatchShortEntry.aShortAddress;
+    uint16_t panid = (const uint16_t)((runOnParam_t*)arg)->radioClearSrcMatchShortEntry.panid;
+
     gpMacCore_Result_t res = gpMacCore_ResultSuccess;
     gpMacCore_AddressInfo_t addrInfo;
 
@@ -994,11 +1187,33 @@ otError qorvoRadioClearSrcMatchShortEntry(const uint16_t aShortAddress, uint16_t
 
     res = gpMacDispatcher_DataPending_QueueRemove(&addrInfo, openThreadStackId);
     GP_LOG_PRINTF(LOG_PREFIX "Del SrcMatchEntry (res: %u): panid: %04x, addr: %04x", 0, res, panid, aShortAddress);
-    return qorvoToThreadError(res);
+    ((runOnParam_t*)arg)->radioClearSrcMatchShortEntry.err = qorvoToThreadError(res);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
-otError qorvoRadioClearSrcMatchExtEntry(const uint8_t* aExtAddress, uint16_t panid)
+otError qorvoRadioClearSrcMatchShortEntry(const uint16_t aShortAddress, uint16_t panid)
 {
+    runOnParam_t param = {
+        .radioClearSrcMatchShortEntry =
+            {
+                .aShortAddress = aShortAddress,
+                .panid = panid,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioClearSrcMatchShortEntry_Internal, (void*)&param);
+
+    return param.radioClearSrcMatchShortEntry.err;
+}
+
+static uint32_t qorvoRadioClearSrcMatchExtEntry_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint16_t panid = ((runOnParam_t*)arg)->radioClearSrcMatchExtEntry.panid;
+    const uint8_t* aExtAddress = (const uint8_t*)((runOnParam_t*)arg)->radioClearSrcMatchExtEntry.aExtAddress;
+
     gpMacCore_Result_t res = gpMacCore_ResultSuccess;
     gpMacCore_AddressInfo_t addrInfo;
 
@@ -1009,40 +1224,113 @@ otError qorvoRadioClearSrcMatchExtEntry(const uint8_t* aExtAddress, uint16_t pan
     res = gpMacDispatcher_DataPending_QueueRemove(&addrInfo, openThreadStackId);
     GP_LOG_PRINTF(LOG_PREFIX "Del SrcMatchEntry (res: %u): panid: %04x, addr: " LOG_EXT_ADDRESS, 0, res, panid,
                   LOG_EXT_ADDRESS_VALUE(aExtAddress));
-    return qorvoToThreadError(res);
+    ((runOnParam_t*)arg)->radioClearSrcMatchExtEntry.err = qorvoToThreadError(res);
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
+otError qorvoRadioClearSrcMatchExtEntry(const uint8_t* aExtAddress, uint16_t panid)
+{
+    runOnParam_t param = {
+        .radioClearSrcMatchExtEntry =
+            {
+                .panid = panid,
+                .aExtAddress = (uintptr_t)aExtAddress,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioClearSrcMatchExtEntry_Internal, (void*)&param);
+
+    return param.radioClearSrcMatchExtEntry.err;
+}
+
+static uint32_t qorvoRadioClearSrcMatchEntries_Internal(void* arg)
+{
+    NOT_USED(arg);
+
+    /* clear both short and extended addresses here */
+    GP_LOG_PRINTF(LOG_PREFIX "Clear all SrcMatchEntries", 0);
+    gpMacDispatcher_DataPending_QueueClear(openThreadStackId);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 void qorvoRadioClearSrcMatchEntries(void)
 {
-    /* clear both short and extended addresses here */
-    GP_LOG_PRINTF(LOG_PREFIX "Clear all SrcMatchEntries", 0);
-    gpMacDispatcher_DataPending_QueueClear(openThreadStackId);
+    runRadioFunction(qorvoRadioClearSrcMatchEntries_Internal, NULL);
+}
+
+static uint32_t qorvoRadioGetTransmitPower_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    int8_t* aPower = (int8_t*)((runOnParam_t*)arg)->radioGetTransmitPower.aPower;
+
+    uint8_t channel = gpMacDispatcher_GetCurrentChannel(openThreadStackId);
+    if(channel == GP_MACCORE_INVALID_CHANNEL)
+    {
+        ((runOnParam_t*)arg)->radioGetTransmitPower.err = OT_ERROR_INVALID_STATE;
+        return GPSCHED_RUNON_STATUS_OK;
+    }
+    *aPower = gpMacDispatcher_GetTransmitPower(openThreadStackId);
+    ((runOnParam_t*)arg)->radioGetTransmitPower.err = OT_ERROR_NONE;
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 otError qorvoRadioGetTransmitPower(int8_t* aPower)
 {
+    runOnParam_t param = {
+        .radioGetTransmitPower =
+            {
+                .aPower = (uintptr_t)aPower,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioGetTransmitPower_Internal, (void*)&param);
+
+    return param.radioGetTransmitPower.err;
+}
+
+static uint32_t qorvoRadioSetTransmitPower_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    int8_t aPower = ((runOnParam_t*)arg)->radioSetTransmitPower.aPower;
+
     uint8_t channel = gpMacDispatcher_GetCurrentChannel(openThreadStackId);
     if(channel == GP_MACCORE_INVALID_CHANNEL)
     {
-        return OT_ERROR_INVALID_STATE;
+        ((runOnParam_t*)arg)->radioSetTransmitPower.err = OT_ERROR_INVALID_STATE;
+        return GPSCHED_RUNON_STATUS_OK;
     }
-    *aPower = gpMacDispatcher_GetTransmitPower(openThreadStackId);
-    return OT_ERROR_NONE;
+    gpMacDispatcher_SetTransmitPower(aPower, openThreadStackId);
+    ((runOnParam_t*)arg)->radioSetTransmitPower.err = OT_ERROR_NONE;
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 otError qorvoRadioSetTransmitPower(int8_t aPower)
 {
-    uint8_t channel = gpMacDispatcher_GetCurrentChannel(openThreadStackId);
-    if(channel == GP_MACCORE_INVALID_CHANNEL)
-    {
-        return OT_ERROR_INVALID_STATE;
-    }
-    gpMacDispatcher_SetTransmitPower(aPower, openThreadStackId);
-    return OT_ERROR_NONE;
+    runOnParam_t param = {
+        .radioSetTransmitPower =
+            {
+                .aPower = aPower,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetTransmitPower_Internal, (void*)&param);
+
+    return param.radioSetTransmitPower.err;
 }
 
-otError qorvoRadioEnergyScan(uint8_t aScanChannel, uint16_t aScanDuration)
+static uint32_t qorvoRadioEnergyScan_Internal(void* arg)
 {
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint8_t aScanChannel = ((runOnParam_t*)arg)->radioEnergyScan.aScanChannel;
+    uint16_t aScanDuration = ((runOnParam_t*)arg)->radioEnergyScan.aScanDuration;
+
     uint32_t scanChannels = 1 << aScanChannel;
     uint8_t scanDuration = 0;
     uint32_t durationInUs =
@@ -1053,7 +1341,8 @@ otError qorvoRadioEnergyScan(uint8_t aScanChannel, uint16_t aScanDuration)
 
     if(aScanDuration < 16)
     {
-        return OT_ERROR_INVALID_ARGS;
+        ((runOnParam_t*)arg)->radioEnergyScan.err = OT_ERROR_INVALID_ARGS;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     while((durationInUs < ((uint32_t)aScanDuration * 1000)) && (scanDuration < 15))
@@ -1067,7 +1356,25 @@ otError qorvoRadioEnergyScan(uint8_t aScanChannel, uint16_t aScanDuration)
     gpMacDispatcher_ScanRequest(gpMacCore_ScanTypeED, scanChannels, scanDuration, resultListSize, pResultList,
                                 openThreadStackId);
 
-    return OT_ERROR_NONE;
+    ((runOnParam_t*)arg)->radioEnergyScan.err = OT_ERROR_NONE;
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
+otError qorvoRadioEnergyScan(uint8_t aScanChannel, uint16_t aScanDuration)
+{
+    runOnParam_t param = {
+        .radioEnergyScan =
+            {
+                .aScanChannel = aScanChannel,
+                .aScanDuration = aScanDuration,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioEnergyScan_Internal, (void*)&param);
+
+    return param.radioEnergyScan.err;
 }
 
 bool qorvoRadioGetPromiscuous(void)
@@ -1075,10 +1382,52 @@ bool qorvoRadioGetPromiscuous(void)
     return gpMacDispatcher_GetPromiscuousMode(openThreadStackId);
 }
 
+static uint32_t qorvoRadioSetPromiscuous_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    bool aEnable = ((runOnParam_t*)arg)->radioSetPromiscuous.aEnable;
+
+    gpMacDispatcher_SetPromiscuousMode(aEnable, openThreadStackId);
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
 void qorvoRadioSetPromiscuous(bool aEnable)
 {
-    gpMacDispatcher_SetPromiscuousMode(aEnable, openThreadStackId);
+    runOnParam_t param = {
+        .radioSetPromiscuous =
+            {
+                .aEnable = aEnable,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetPromiscuous_Internal, (void*)&param);
 }
+#if defined(GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION)
+static uint32_t qorvoRadioSetMacKey_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint8_t aKeyIdMode = ((runOnParam_t*)arg)->radioSetMacKey.aKeyIdMode;
+    uint8_t aKeyId = ((runOnParam_t*)arg)->radioSetMacKey.aKeyId;
+    uint8_t aKeyType = ((runOnParam_t*)arg)->radioSetMacKey.aKeyType;
+    const uint8_t* aCurrKey = (const uint8_t*)((runOnParam_t*)arg)->radioSetMacKey.aCurrKey;
+
+    if((aKeyType != OT_KEY_TYPE_LITERAL_KEY) || (aCurrKey == NULL))
+    {
+        // We cannot set the new Current Key, and we cannot communicate the failure
+        GP_LOG_SYSTEM_PRINTF(LOG_PREFIX "CRIT: Key not set properly", 0);
+        GP_ASSERT_DEV_INT(aKeyType == OT_KEY_TYPE_LITERAL_KEY); // Requires literal key
+        GP_ASSERT_DEV_INT(aCurrKey != NULL);                    // key needs to be valid
+        return GPSCHED_RUNON_STATUS_OK;
+    }
+
+    // The value obtained from OT is as read from the frame control byte
+    UInt8 keyIdMode = MACCORE_SECCONTROL_KEYIDMODE_GET(aKeyIdMode);
+    gpMacDispatcher_SetRawModeEncryptionKeys(keyIdMode, aKeyId, (UInt8*)aCurrKey, openThreadStackId);
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+#endif // defined(GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION)
 
 void qorvoRadioSetMacKey(uint8_t aKeyIdMode, uint8_t aKeyId, const uint8_t* aPrevKey, const uint8_t* aCurrKey,
                          const uint8_t* aNextKey, uint8_t aKeyType)
@@ -1091,18 +1440,17 @@ void qorvoRadioSetMacKey(uint8_t aKeyIdMode, uint8_t aKeyId, const uint8_t* aPre
     NOT_USED(aCurrKey);
     NOT_USED(aKeyType);
 #else
-    if((aKeyType != OT_KEY_TYPE_LITERAL_KEY) || (aCurrKey == NULL))
-    {
-        // We cannot set the new Current Key, and we cannot communicate the failure
-        GP_LOG_SYSTEM_PRINTF(LOG_PREFIX "CRIT: Key not set properly", 0);
-        GP_ASSERT_DEV_INT(aKeyType == OT_KEY_TYPE_LITERAL_KEY); // Requires literal key
-        GP_ASSERT_DEV_INT(aCurrKey != NULL);                    // key needs to be valid
-        return;
-    }
+    runOnParam_t param = {
+        .radioSetMacKey =
+            {
+                .aKeyIdMode = aKeyIdMode,
+                .aKeyId = aKeyId,
+                .aKeyType = aKeyType,
+                .aCurrKey = (uintptr_t)aCurrKey,
+            },
+    };
 
-    // The value obtained from OT is as read from the frame control byte
-    UInt8 keyIdMode = MACCORE_SECCONTROL_KEYIDMODE_GET(aKeyIdMode);
-    gpMacDispatcher_SetRawModeEncryptionKeys(keyIdMode, aKeyId, (UInt8*)aCurrKey, openThreadStackId);
+    runRadioFunction(qorvoRadioSetMacKey_Internal, (void*)&param);
 #endif // ! defined(GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION)
 }
 
@@ -1119,15 +1467,14 @@ uint64_t qorvoRadioGetNow(void)
     return time;
 }
 
-otError qorvoRadioReceiveAt(uint8_t aChannel, uint32_t aStart, uint32_t aDuration)
+#if defined(GP_MACCORE_DIVERSITY_RX_WINDOWS)
+static uint32_t qorvoRadioReceiveAt_Internal(void* arg)
 {
-#ifndef GP_MACCORE_DIVERSITY_RX_WINDOWS
-    NOT_USED(aChannel);
-    NOT_USED(aStart);
-    NOT_USED(aDuration);
-    GP_LOG_PRINTF(LOG_PREFIX "RxWindows not implemented", 0);
-    return OT_ERROR_NOT_IMPLEMENTED;
-#else
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint8_t aChannel = ((runOnParam_t*)arg)->radioReceiveAt.aChannel;
+    uint32_t aStart = ((runOnParam_t*)arg)->radioReceiveAt.aStart;
+    uint32_t aDuration = ((runOnParam_t*)arg)->radioReceiveAt.aDuration;
+
     if((qorvoThreadChannel != GP_MACCORE_INVALID_CHANNEL) && (aChannel != qorvoThreadChannel))
     {
         GP_LOG_PRINTF(LOG_PREFIX "Switch to CSL channel: %u", 0, aChannel);
@@ -1177,28 +1524,78 @@ otError qorvoRadioReceiveAt(uint8_t aChannel, uint32_t aStart, uint32_t aDuratio
     GP_LOG_PRINTF(LOG_PREFIX "now: %lu, wd[: %lu, wd<>: %lu: wd: ->[ %li ; %lu ]", 0, (unsigned long)now,
                   (unsigned long)aStart, (unsigned long)aDuration, (signed long)aStart - now, (unsigned long)end);
 
-    return OT_ERROR_NONE;
+    ((runOnParam_t*)arg)->radioReceiveAt.err = OT_ERROR_NONE;
+    return GPSCHED_RUNON_STATUS_OK;
+}
+#endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
+
+otError qorvoRadioReceiveAt(uint8_t aChannel, uint32_t aStart, uint32_t aDuration)
+{
+#ifndef GP_MACCORE_DIVERSITY_RX_WINDOWS
+    NOT_USED(aChannel);
+    NOT_USED(aStart);
+    NOT_USED(aDuration);
+    GP_LOG_PRINTF(LOG_PREFIX "RxWindows not implemented", 0);
+    return OT_ERROR_NOT_IMPLEMENTED;
+#else
+    runOnParam_t param = {
+        .radioReceiveAt =
+            {
+                .aChannel = aChannel,
+                .aStart = aStart,
+                .aDuration = aDuration,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioReceiveAt_Internal, (void*)&param);
+
+    return param.radioReceiveAt.err;
+
 #endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
 }
+
+#if defined(GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION)
+static uint32_t qorvoRadioSetMacFrameCounter_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint32_t aMacFrameCounter = ((runOnParam_t*)arg)->radioSetMacFrameCounter.aMacFrameCounter;
+
+    GP_LOG_PRINTF(LOG_PREFIX "set frame counter: %lu", 0, (unsigned long)aMacFrameCounter);
+    gpMacDispatcher_SetFrameCounter(aMacFrameCounter, openThreadStackId);
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+#endif // GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION
 
 void qorvoRadioSetMacFrameCounter(uint32_t aMacFrameCounter)
 {
 #if !defined(GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION)
     NOT_USED(aMacFrameCounter);
 #else
-    GP_LOG_PRINTF(LOG_PREFIX "set frame counter: %lu", 0, (unsigned long)aMacFrameCounter);
-    gpMacDispatcher_SetFrameCounter(aMacFrameCounter, openThreadStackId);
+    runOnParam_t param = {
+        .radioSetMacFrameCounter =
+            {
+                .aMacFrameCounter = aMacFrameCounter,
+            },
+    };
+
+    runRadioFunction(qorvoRadioSetMacFrameCounter_Internal, (void*)&param);
+
 #endif // !defined(GP_HAL_DIVERSITY_RAW_FRAME_ENCRYPTION)
 }
 
-otError qorvoRadioEnableCsl(uint32_t aCslPeriod, uint16_t aShortAddr, const uint8_t* aExtAddr)
+#if defined(GP_MACCORE_DIVERSITY_RX_WINDOWS)
+static uint32_t qorvoRadioEnableCsl_Internal(void* arg)
 {
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint32_t aCslPeriod = ((runOnParam_t*)arg)->radioEnableCsl.aCslPeriod;
+    uint16_t aShortAddr = ((runOnParam_t*)arg)->radioEnableCsl.aShortAddr;
+    const uint8_t* aExtAddr = (const uint8_t*)((runOnParam_t*)arg)->radioEnableCsl.aExtAddr;
+
     NOT_USED(aShortAddr);
     NOT_USED(aExtAddr);
-#ifndef GP_MACCORE_DIVERSITY_RX_WINDOWS
-    NOT_USED(aCslPeriod);
-    return OT_ERROR_NOT_IMPLEMENTED;
-#else
+
     // Note: This function enables/disables the CSL receiver on this device.
     //       It also provides the long and short address of its CSL peer
     if(aCslPeriod)
@@ -1214,7 +1611,35 @@ otError qorvoRadioEnableCsl(uint32_t aCslPeriod, uint16_t aShortAddr, const uint
         gpMacDispatcher_SetCurrentChannel(qorvoThreadChannel, openThreadStackId);
     }
     gpMacDispatcher_EnableCsl(aCslPeriod > 0xFFFF ? 0xFFFF : (UInt16)aCslPeriod, openThreadStackId);
-    return OT_ERROR_NONE;
+
+    ((runOnParam_t*)arg)->radioEnableCsl.err = OT_ERROR_NONE;
+    return GPSCHED_RUNON_STATUS_OK;
+}
+#endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
+
+otError qorvoRadioEnableCsl(uint32_t aCslPeriod, uint16_t aShortAddr, const uint8_t* aExtAddr)
+{
+    NOT_USED(aShortAddr);
+    NOT_USED(aExtAddr);
+#ifndef GP_MACCORE_DIVERSITY_RX_WINDOWS
+    NOT_USED(aCslPeriod);
+    return OT_ERROR_NOT_IMPLEMENTED;
+#else
+
+    runOnParam_t param = {
+        .radioEnableCsl =
+            {
+                .aCslPeriod = aCslPeriod,
+                .aShortAddr = aShortAddr,
+                .aExtAddr = (uintptr_t)aExtAddr,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioEnableCsl_Internal, (void*)&param);
+
+    return param.radioEnableCsl.err;
+
 #endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
 }
 
@@ -1228,18 +1653,19 @@ void qorvoRadioUpdateCslSampleTime(uint32_t aCslSampleTime)
 #endif // GP_MACCORE_DIVERSITY_RX_WINDOWS
 }
 
-otError qorvoRadioConfigureEnhAckProbing(otLinkMetrics aLinkMetrics, uint16_t aShortAddress, const uint8_t* aExtAddress)
+#if defined(QVOT_THREAD_1_2)
+static uint32_t qorvoRadioConfigureEnhAckProbing_Internal(void* arg)
 {
-#ifndef QVOT_THREAD_1_2
-    NOT_USED(aLinkMetrics);
-    NOT_USED(aShortAddress);
-    NOT_USED(aExtAddress);
-    return OT_ERROR_NOT_IMPLEMENTED;
-#else
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    otLinkMetrics aLinkMetrics = ((runOnParam_t*)arg)->radioConfigureEnhAckProbing.aLinkMetrics;
+    uint16_t aShortAddress = ((runOnParam_t*)arg)->radioConfigureEnhAckProbing.aShortAddress;
+    const uint8_t* aExtAddress = (const uint8_t*)((runOnParam_t*)arg)->radioConfigureEnhAckProbing.aExtAddress;
+
     if(aExtAddress == NULL)
     {
         GP_LOG_PRINTF(LOG_PREFIX "WARN: Invalid extended address", 0);
-        return OT_ERROR_INVALID_ARGS;
+        ((runOnParam_t*)arg)->radioConfigureEnhAckProbing.err = OT_ERROR_INVALID_ARGS;
+        return GPSCHED_RUNON_STATUS_OK;
     }
 
     gpMacCore_Result_t res;
@@ -1279,7 +1705,35 @@ otError qorvoRadioConfigureEnhAckProbing(otLinkMetrics aLinkMetrics, uint16_t aS
                       link_metrics, aShortAddress, LOG_EXT_ADDRESS_VALUE(aExtAddress), res);
     }
 #endif // GP_LOCAL_LOG
-    return qorvoToThreadError(res);
+
+    ((runOnParam_t*)arg)->radioConfigureEnhAckProbing.err = qorvoToThreadError(res);
+    return GPSCHED_RUNON_STATUS_OK;
+}
+#endif // QVOT_THREAD_1_2
+
+otError qorvoRadioConfigureEnhAckProbing(otLinkMetrics aLinkMetrics, uint16_t aShortAddress, const uint8_t* aExtAddress)
+{
+#ifndef QVOT_THREAD_1_2
+    NOT_USED(aLinkMetrics);
+    NOT_USED(aShortAddress);
+    NOT_USED(aExtAddress);
+    return OT_ERROR_NOT_IMPLEMENTED;
+#else
+
+    runOnParam_t param = {
+        .radioConfigureEnhAckProbing =
+            {
+                .aLinkMetrics = aLinkMetrics,
+                .aShortAddress = aShortAddress,
+                .aExtAddress = (uintptr_t)aExtAddress,
+                .err = OT_ERROR_GENERIC,
+            },
+    };
+
+    runRadioFunction(qorvoRadioConfigureEnhAckProbing_Internal, (void*)&param);
+
+    return param.radioConfigureEnhAckProbing.err;
+
 #endif // QVOT_THREAD_1_2
 }
 
@@ -1305,16 +1759,55 @@ otRadioCaps qorvoRadioGetCaps(void)
 }
 
 #ifdef QVOT_NEIGHBOUR_CALLBACK
-void qorvoRadioHandleChildAdded(uint16_t aShortAddress, const uint8_t* aExtAddress)
+
+static uint32_t qorvoRadioHandleChild_Internal(void* arg)
 {
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint16_t aShortAddress = ((runOnParam_t*)arg)->radioHandleChildAdded.aShortAddress;
+    const uint8_t* aExtAddress = (const uint8_t*)((runOnParam_t*)arg)->radioHandleChildAdded.aExtAddress;
+
     bool add = true;
     qorvoRadioHandleChild(aShortAddress, aExtAddress, add);
+
+    return GPSCHED_RUNON_STATUS_OK;
+}
+
+void qorvoRadioHandleChildAdded(uint16_t aShortAddress, const uint8_t* aExtAddress)
+{
+    runOnParam_t param = {
+        .radioHandleChildAdded =
+            {
+                .aShortAddress = aShortAddress,
+                .aExtAddress = (uintptr_t)aExtAddress,
+            },
+    };
+
+    runRadioFunction(qorvoRadioHandleChild_Internal, (void*)&param);
+}
+
+static uint32_t qorvoRadioHandleChildRemoved_Internal(void* arg)
+{
+    GP_ASSERT_DEV_EXT(arg != NULL);
+    uint16_t aShortAddress = ((runOnParam_t*)arg)->radioHandleChildRemoved.aShortAddress;
+    const uint8_t* aExtAddress = (const uint8_t*)((runOnParam_t*)arg)->radioHandleChildRemoved.aExtAddress;
+
+    bool remove = false;
+    qorvoRadioHandleChild(aShortAddress, aExtAddress, remove);
+
+    return GPSCHED_RUNON_STATUS_OK;
 }
 
 void qorvoRadioHandleChildRemoved(uint16_t aShortAddress, const uint8_t* aExtAddress)
 {
-    bool remove = false;
-    qorvoRadioHandleChild(aShortAddress, aExtAddress, remove);
+    runOnParam_t param = {
+        .radioHandleChildRemoved =
+            {
+                .aShortAddress = aShortAddress,
+                .aExtAddress = (uintptr_t)aExtAddress,
+            },
+    };
+
+    runRadioFunction(qorvoRadioHandleChildRemoved_Internal, (void*)&param);
 }
 #endif // QVOT_NEIGHBOUR_CALLBACK
 

@@ -71,7 +71,7 @@ extern void userModeBootloader_JumpToApp(UInt32 startAddress);
 
 extern const UInt32 app_StartAddr_Active;
 #if defined(GP_UPGRADE_DIVERSITY_DUAL_BOOT)
-extern UInt32 upgrade_image_user_license_start__;
+extern UInt32 bootloader_metadata_start__;
 #endif // GP_UPGRADE_DIVERSITY_DUAL_BOOT
 /*****************************************************************************
  *                    External Data Definitions

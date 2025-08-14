@@ -760,10 +760,6 @@ typedef struct {
 
 typedef struct {
     gpHci_ConnectionHandle_t                 connectionHandle;
-} gpHci_LeReadIsoLinkQualityCommand_t;
-
-typedef struct {
-    gpHci_ConnectionHandle_t                 connectionHandle;
 } gpHci_LeReadIsoTxSyncCommand_t;
 
 typedef struct {
@@ -1115,7 +1111,6 @@ typedef union {
     gpHci_LeBigTerminateSyncCommand_t                                      LeBigTerminateSync;
     gpHci_LeSetupIsoDataPathCommand_t                                      LeSetupIsoDataPath;
     gpHci_LeRemoveIsoDataPathCommand_t                                     LeRemoveIsoDataPath;
-    gpHci_LeReadIsoLinkQualityCommand_t                                    LeReadIsoLinkQuality;
     gpHci_LeReadIsoTxSyncCommand_t                                         LeReadIsoTxSync;
     gpHci_LeIsoTxTestCommand_t                                             LeIsoTxTest;
     gpHci_LeIsoRxTestCommand_t                                             LeIsoRxTest;

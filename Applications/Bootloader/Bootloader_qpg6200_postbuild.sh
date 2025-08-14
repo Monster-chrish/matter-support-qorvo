@@ -48,7 +48,7 @@ cp "${TARGET_BASEPATH}.hex" "${TARGET_BASEPATH}_before_signing.hex_"
 
 appuc-firmware-packer --appuc 1 --version 1 --input ${TARGET_BASEPATH}_before_signing.hex_ --sign "${SCRIPT_DIR}"/../../Tools/SecureBoot/developer_key_private.der --cert "${SCRIPT_DIR}"/../../Tools/SecureBoot/developer_certificate_signed.cert --output ${TARGET_BASEPATH}.hex
 
-"$PYTHON" "${SCRIPT_DIR}"/../../Tools/Bootloader/gen_bl_metadata.py Bootloader_metadata.hex_ 268563456 268562432
+"$PYTHON" "${SCRIPT_DIR}"/../../Tools/Bootloader/gen_bl_metadata.py Bootloader_metadata.hex_ 268542976 268541952
 
 cp "${TARGET_BASEPATH}.hex" "${TARGET_BASEPATH}_before_hexmerge.hex_"
 

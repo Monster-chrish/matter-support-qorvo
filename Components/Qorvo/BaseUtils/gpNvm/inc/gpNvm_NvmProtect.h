@@ -46,6 +46,10 @@
 /*****************************************************************************
  *                    Function Prototype Definitions
  *****************************************************************************/
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifdef GP_NVM_DIVERSITY_ELEMIF_KEYMAP
 void gpNvm_InitProtection(void);
 void gpNvm_BackupProtected(UInt8 componentId, UInt8 tagId, UInt8* pRamLocation);
@@ -112,4 +116,9 @@ gpNvm_Result_t gpNvm_RemoveProtected(
     UInt8* pToken);
 
 #endif //GP_NVM_DIVERSITY_SUBPAGEDFLASH_V2
+
+#ifdef __cplusplus
+}
+#endif //__cplusplus
+
 #endif //_HAL_NVMPROTECTFREERTOS_H_

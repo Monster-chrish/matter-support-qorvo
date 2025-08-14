@@ -34,6 +34,7 @@
  */
 
 #define GP_COMP_GPHAL_PBM
+#define GP_COMP_GPHAL_SEC
 
 /*
  * Components numeric ids
@@ -42,6 +43,7 @@
 #define GP_COMPONENT_ID_APP                                1
 #define GP_COMPONENT_ID_ASSERT                             29
 #define GP_COMPONENT_ID_BSP                                8
+#define GP_COMPONENT_ID_ENCRYPTION                         124
 #define GP_COMPONENT_ID_GPHAL                              7
 #define GP_COMPONENT_ID_HALAPPUCSUBSYSTEM                  6
 #define GP_COMPONENT_ID_HALCORTEXM4                        6
@@ -118,9 +120,9 @@
 #define GP_DIVERSITY_GPHAL_XP4002
 #define GP_DIVERSITY_NO_SE
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
-#define GP_GIT_DESCRIBE                                    "107e70512b08"
-#define GP_GIT_SHA                                         107e70512b086e11cf3624de004a746da1bdf676
-#define GP_GIT_SHA_SHORT                                   107e705
+#define GP_GIT_DESCRIBE                                    "9fdcef4383a1"
+#define GP_GIT_SHA                                         9fdcef4383a14752cba69887d2a03ac15bd36699
+#define GP_GIT_SHA_SHORT                                   9fdcef4
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                 0
 #define MBEDTLS_CONFIG_FILE                                "qpg6200-mbedtls-config.h"
 #define QORVO_COMMISSIONER_ENABLE                          1

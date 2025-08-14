@@ -40,6 +40,7 @@
 #define GP_COMP_GPHAL_SEC
 #define GP_COMP_NVM
 #define GP_COMP_QVCHIP
+#define GP_COMP_QVMULTIPROTOCOLOTA
 
 /*
  * Components numeric ids
@@ -87,6 +88,7 @@
 #define GP_COMPONENT_ID_POOLMEM                                   106
 #define GP_COMPONENT_ID_QORVOBLEHOST                              185
 #define GP_COMPONENT_ID_QVCHIP                                    31
+#define GP_COMPONENT_ID_QVMULTIPROTOCOLOTA                        38
 #define GP_COMPONENT_ID_RADIO                                     204
 #define GP_COMPONENT_ID_RANDOM                                    108
 #define GP_COMPONENT_ID_RAP                                       80
@@ -218,7 +220,7 @@
  */
 
 #define GP_DATA_SECTION_NAME_NVM                                  gpNvm
-#define GP_DATA_SECTION_START_NVM                                 -0x8B800
+#define GP_DATA_SECTION_START_NVM                                 0x1013F800
 #define GP_DIVERSITY_NVM
 #define GP_NVM_DIVERSITY_ELEMENT_IF
 #define GP_NVM_DIVERSITY_ELEMIF_KEYMAP
@@ -257,9 +259,9 @@
 
 #define GP_APP_DIVERSITY_SIGNED_BOOTLOADER
 #define GP_DATA_SECTION_NAME_OTA                                  OTA
-#define GP_DATA_SECTION_SIZE_OTA                                  0x83000
-#define GP_DATA_SECTION_START_OTA                                 -0x83800
-#define GP_DIVERSITY_UPGRADE_IMAGE_USER_LICENSE_OFFSET            0xC000
+#define GP_DATA_SECTION_SIZE_OTA                                  0xB0000
+#define GP_DATA_SECTION_START_OTA                                 0x1014D400
+#define GP_DIVERSITY_BOOTLOADER_METADATA_OFFSET                   0x7000
 #define GP_UPGRADE_DIVERSITY_COMPRESSION
 
 /*
@@ -284,7 +286,6 @@
 #define HAL_DIVERSITY_SEMAILBOX
 #define HAL_DIVERSITY_UART
 #define HAL_DIVERSITY_WATCHDOG_TIMEOUT_INTERRUPT_ENABLED
-#define QPG6200
 
 /*
  * Component: qorvoBleHost
@@ -304,6 +305,12 @@
 #define QVCHIP_DIVERSITY_KVS_HASH_KEYS
 
 /*
+ * Component: qvMultiProtocolOta
+ */
+
+#define QPG6200
+
+/*
  * Other flags
  */
 
@@ -318,9 +325,9 @@
 #define GP_DIVERSITY_NR_OF_STACKS                                 2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
 #define GP_DIVERSITY_RT_SYSTEM_IN_FLASH_VERSION                   0
-#define GP_GIT_DESCRIBE                                           "107e70512b08"
-#define GP_GIT_SHA                                                107e70512b086e11cf3624de004a746da1bdf676
-#define GP_GIT_SHA_SHORT                                          107e705
+#define GP_GIT_DESCRIBE                                           "9fdcef4383a1"
+#define GP_GIT_SHA                                                9fdcef4383a14752cba69887d2a03ac15bd36699
+#define GP_GIT_SHA_SHORT                                          9fdcef4
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                        0
 #define GP_MACCORE_DIVERSITY_DIAGCNTRS
 #define GP_POOLMEM_DIVERSITY_MALLOC

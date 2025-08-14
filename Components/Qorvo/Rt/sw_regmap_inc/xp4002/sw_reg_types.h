@@ -675,11 +675,20 @@ struct PACKED_PRE gp_ble_mgr_regmap
         volatile UInt8 current_ble_channel; // The current BLE channel being used
         volatile UInt8 p_current_ble_channel[8/8];
     } PACKED_POST;
+    UInt8 padding_4[1];
+    union PACKED_PRE {
+        volatile UInt16 conn_status_base_ptr; // pointer to the status of connected devices
+        volatile UInt8 p_conn_status_base_ptr[16/8];
+    } PACKED_POST;
+    union PACKED_PRE {
+        volatile UInt8 nr_connections; // number of llcp connections
+        volatile UInt8 p_nr_connections[8/8];
+    } PACKED_POST;
 } PACKED_POST;
 
 // Sanity check
 ALWAYS_INLINE void gp_ble_mgr_regmap_size_check(void) {
-    COMPILE_TIME_ASSERT((sizeof(struct gp_ble_mgr_regmap)==139));
+    COMPILE_TIME_ASSERT((sizeof(struct gp_ble_mgr_regmap)==143));
 }
 
 /***************************
@@ -3946,6 +3955,30 @@ struct PACKED_PRE gp_conn_ev_info_regmap
 // Sanity check
 ALWAYS_INLINE void gp_conn_ev_info_regmap_size_check(void) {
     COMPILE_TIME_ASSERT((sizeof(struct gp_conn_ev_info_regmap)==144));
+}
+
+/***************************
+ * regmap: conn_status_info
+ ***************************/
+struct PACKED_PRE gp_conn_status_info_regmap
+{
+    union PACKED_PRE {
+        volatile UInt64 peer_address : 48; // peer address
+        volatile UInt8 p_peer_address[48/8];
+    } PACKED_POST;
+    union PACKED_PRE {
+        volatile UInt8 status; // connection status
+        volatile UInt8 p_status[8/8];
+    } PACKED_POST;
+    union PACKED_PRE {
+        volatile UInt8 peer_address_type; // peer_addr_type
+        volatile UInt8 p_peer_address_type[8/8];
+    } PACKED_POST;
+} PACKED_POST;
+
+// Sanity check
+ALWAYS_INLINE void gp_conn_status_info_regmap_size_check(void) {
+    COMPILE_TIME_ASSERT((sizeof(struct gp_conn_status_info_regmap)==8));
 }
 
 /***************************

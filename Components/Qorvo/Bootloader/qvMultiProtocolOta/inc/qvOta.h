@@ -22,7 +22,7 @@
  *
  */
 
-/** @file "qvCHIP_OTA.h"
+/** @file "qvOta.h"
  *
  *  CHIP wrapper OTA Upgrade API
  *
@@ -52,80 +52,82 @@
  *                    Enum Definitions
  *****************************************************************************/
 
-/** @enum qvCHIP_OtaImageType_t */
+/** @enum qvOta_ImageType_t */
 //@{
-#define qvCHIP_OtaImageTypeInvalid              0x00
-#define qvCHIP_OtaImageTypePrimaryApplication   0xF0
-#define qvCHIP_OtaImageTypeSecureElement        0xF1
-#define qvCHIP_OtaImageTypeBootloader           0xF2
-#define qvCHIP_OtaImageTypeSecondaryApplication 0xF3
-/** @typedef qvCHIP_OtaImageType_t
+#define qvOta_ImageTypeInvalid              0x00
+#define qvOta_ImageTypePrimaryApplication   0xF0
+#define qvOta_ImageTypeSecureElement        0xF1
+#define qvOta_ImageTypeBootloader           0xF2
+#define qvOta_ImageTypeSecondaryApplication 0xF3
+/** @typedef qvOta_ImageType_t
     @brief Type of an image contained in OTA package
 
-    @li @c qvCHIP_OtaImageTypePrimaryApplication        Primary application image type (e.g. Matter).
-    @li @c qvCHIP_OtaImageTypeSecureElement             Secure Element image type.
-    @li @c qvCHIP_OtaImageTypeBootloader                Bootloader image type.
-    @li @c qvCHIP_OtaImageTypeSecondaryApplication      Secondary application image type (e.g. Zigbee).
+    @li @c qvOta_ImageTypePrimaryApplication        Primary application image type (e.g. Matter).
+    @li @c qvOta_ImageTypeSecureElement             Secure Element image type.
+    @li @c qvOta_ImageTypeBootloader                Bootloader image type.
+    @li @c qvOta_ImageTypeSecondaryApplication      Secondary application image type (e.g. Zigbee).
 */
-typedef uint32_t qvCHIP_OtaImageType_t;
+typedef uint32_t qvOta_ImageType_t;
 //@}
 
-/** @enum qvCHIP_OtaImageDownloadState_t */
+/** @enum qvOta_ImageDownloadState_t */
 //@{
-#define qvCHIP_OtaDownloadNotStarted 0x00
-#define qvCHIP_OtaDownloadIgnored    0x01
-#define qvCHIP_OtaDownloadInProgress 0x02
-#define qvCHIP_OtaPendingApply       0x03
-#define qvCHIP_OtaDownloadCompleted  0x04
-/** @typedef qvCHIP_OtaImageDownloadState_t
+#define qvOta_DownloadNotStarted 0x00
+#define qvOta_DownloadIgnored    0x01
+#define qvOta_DownloadInProgress 0x02
+#define qvOta_PendingApply       0x03
+#define qvOta_DownloadCompleted  0x04
+/** @typedef qvOta_ImageDownloadState_t
     @brief State of OTA download for a binary image
 
-    @li @c qvCHIP_OtaDownloadNotStarted       Download not started yet.
-    @li @c qvCHIP_OtaDownloadIgnored          Download for this image will be skipped.
-    @li @c qvCHIP_OtaDownloadInProgress       Download is in progress.
-    @li @c qvCHIP_OtaPendingApply             Download is completed and we rebooted to flash the new image.
-    @li @c qvCHIP_OtaDownloadCompleted        Download was completed.
+    @li @c qvOta_DownloadNotStarted       Download not started yet.
+    @li @c qvOta_DownloadIgnored          Download for this image will be skipped.
+    @li @c qvOta_DownloadInProgress       Download is in progress.
+    @li @c qvOta_PendingApply             Download is completed and we rebooted to flash the new image.
+    @li @c qvOta_DownloadCompleted        Download was completed.
 */
-typedef uint8_t qvCHIP_OtaImageDownloadState_t;
+typedef uint8_t qvOta_ImageDownloadState_t;
 //@}
 
-/** @enum qvCHIP_OtaStatus_t */
+/** @enum qvOta_Status_t */
 //@{
-#define qvCHIP_OtaStatusSuccess               0x00
-#define qvCHIP_OtaStatusFailedChecksumError   0x01
-#define qvCHIP_OtaStatusFailedVerify          0x02
-#define qvCHIP_OtaStatusFailedVersionError    0x03
-#define qvCHIP_OtaStatusFailedProgramError    0x04
-#define qvCHIP_OtaStatusFailedRescueInstalled 0x05
-#define qvCHIP_OtaStatusWriteError            0x06
-#define qvCHIP_OtaStatusInvalidAddress        0x07
-#define qvCHIP_OtaStatusOutOfRange            0x08
-#define qvCHIP_OtaStatusStoreImageFailed      0x09
-#define qvCHIP_OtaStatusLoadImageFailed       0x0A
-#define qvCHIP_OtaStatusParseFailed           0x0B
-#define qvCHIP_OtaStatusInvalidImage          0x0C
-#define qvCHIP_OtaStatusPreCheckFailed        0x0D
-#define qvCHIP_OtaStatusInvalidParam          0x0E
-/** @typedef qvCHIP_OtaStatus_t
+#define qvOta_StatusSuccess               0x00
+#define qvOta_StatusFailedChecksumError   0x01
+#define qvOta_StatusFailedVerify          0x02
+#define qvOta_StatusFailedVersionError    0x03
+#define qvOta_StatusFailedProgramError    0x04
+#define qvOta_StatusFailedRescueInstalled 0x05
+#define qvOta_StatusWriteError            0x06
+#define qvOta_StatusInvalidAddress        0x07
+#define qvOta_StatusOutOfRange            0x08
+#define qvOta_StatusStoreImageFailed      0x09
+#define qvOta_StatusLoadImageFailed       0x0A
+#define qvOta_StatusParseFailed           0x0B
+#define qvOta_StatusInvalidImage          0x0C
+#define qvOta_StatusPreCheckFailed        0x0D
+#define qvOta_StatusInvalidParam          0x0E
+#define qvOta_StatusIncorrectState        0x0F
+/** @typedef qvOta_Status_t
     @brief General return status for all functions of this API
 
-    @li @c qvCHIP_OtaStatusSuccess               The requested operation was completed successfully.
-    @li @c qvCHIP_OtaStatusFailedChecksumError   The requested operation failed due to checksum error.
-    @li @c qvCHIP_OtaStatusFailedVerify          The image verification failed.
-    @li @c qvCHIP_OtaStatusFailedVersionError    Version is not newer then currently running.
-    @li @c qvCHIP_OtaStatusFailedProgramError    The requested operation failed due to program error.
-    @li @c qvCHIP_OtaStatusFailedRescueInstalled Failed rescue image installment.
-    @li @c qvCHIP_OtaStatusWriteError            Failed to write to ota area.
-    @li @c qvCHIP_OtaStatusInvalidAddress        Unexpected Address.
-    @li @c qvCHIP_OtaStatusOutOfRange            Trying to access an address that is outside the range.
-    @li @c qvCHIP_OtaStatusStoreImageFailed      Failure in storing the image.
-    @li @c qvCHIP_OtaStatusLoadImageFailed       Failure in loading the image.
-    @li @c qvCHIP_OtaStatusParseFailed           Failure in parsing the image.
-    @li @c qvCHIP_OtaStatusInvalidImage          Invalid image.
-    @li @c qvCHIP_OtaStatusPreCheckFailed        Upgrade image pre-wipe check failed.
-    @li @c qvCHIP_OtaStatusInvalidParam          Pointer passed as an argument is NULL.
+    @li @c qvOta_StatusSuccess               The requested operation was completed successfully.
+    @li @c qvOta_StatusFailedChecksumError   The requested operation failed due to checksum error.
+    @li @c qvOta_StatusFailedVerify          The image verification failed.
+    @li @c qvOta_StatusFailedVersionError    Version is not newer then currently running.
+    @li @c qvOta_StatusFailedProgramError    The requested operation failed due to program error.
+    @li @c qvOta_StatusFailedRescueInstalled Failed rescue image installment.
+    @li @c qvOta_StatusWriteError            Failed to write to ota area.
+    @li @c qvOta_StatusInvalidAddress        Unexpected Address.
+    @li @c qvOta_StatusOutOfRange            Trying to access an address that is outside the range.
+    @li @c qvOta_StatusStoreImageFailed      Failure in storing the image.
+    @li @c qvOta_StatusLoadImageFailed       Failure in loading the image.
+    @li @c qvOta_StatusParseFailed           Failure in parsing the image.
+    @li @c qvOta_StatusInvalidImage          Invalid image.
+    @li @c qvOta_StatusPreCheckFailed        Upgrade image pre-wipe check failed.
+    @li @c qvOta_StatusInvalidParam          Pointer passed as an argument is NULL.
+    @li @c qvOta_StatusIncorrectState        The algorithm ended up in an unexpected state.
 */
-typedef uint8_t qvCHIP_OtaStatus_t;
+typedef uint8_t qvOta_Status_t;
 //@}
 
 /*****************************************************************************
@@ -147,16 +149,16 @@ typedef struct {
     uint32_t softwareVersion;      /*! Software version of the binary */
     uint32_t minApplicableVersion; /*! Minimum running software version to be compatible with the OTA image */
     uint32_t maxApplicableVersion; /*! Maximum running software version to be compatible with the OTA image */
-} qvCHIP_Ota_ImageHeader_t;
+} qvOta_ImageHeader_t;
 
 /*! OTA sub-image structure definition for the multi-image OTA download */
 typedef struct __attribute__((packed)) {
-    qvCHIP_OtaImageType_t imageIdentifier;  /*! Image type identifier */
+    qvOta_ImageType_t imageIdentifier;      /*! Image type identifier */
     uint32_t imageSize;                     /*! Size in bytes of the content starting at data offset */
     uint32_t imageVersion;                  /*! Image version */
     uint32_t dataOffset;                    /*! Offset of the image data in the package structure */
     uint8_t contentHash[CONTENT_HASH_SIZE]; /*! Hash over the image content to check integrity */
-} qvCHIP_Ota_SubImageHeader_t;
+} qvOta_SubImageHeader_t;
 
 /*! Overall structure for OTA download to store in NVM */
 typedef struct {
@@ -165,26 +167,26 @@ typedef struct {
     uint64_t lastUsedProviderNodeID; // Store information about last used provider for next query
     uint16_t lastUsedProviderEndpoint;
     uint8_t lastUsedProviderFabricIndex;
-    qvCHIP_Ota_SubImageHeader_t imageHeaders[QVCHIP_OTA_MAX_IMAGES];
+    qvOta_SubImageHeader_t imageHeaders[QVCHIP_OTA_MAX_IMAGES];
     // Dynamic side - this data will change as OTA upgrade progresses
     uint8_t currentImageIndex; // Index of the currently processing image
-    qvCHIP_OtaImageDownloadState_t imageState[QVCHIP_OTA_MAX_IMAGES];
-} qvCHIP_OtaProgressStorage_t;
+    qvOta_ImageDownloadState_t imageState[QVCHIP_OTA_MAX_IMAGES];
+} qvOta_ProgressStorage_t;
 
-/** @pointer to function qvCHIP_OtaImageValidationCback_t
+/** @pointer to function qvOta_ImageValidationCback_t
  *  @brief Application API: Pointer to callback for header validation.
  */
-typedef bool (*qvCHIP_OtaHeaderValidationCback_t)(qvCHIP_Ota_ImageHeader_t imageHeader);
+typedef bool (*qvOta_HeaderValidationCback_t)(qvOta_ImageHeader_t imageHeader);
 
-/** @pointer to function qvCHIP_OtaUpgradeHandledCback_t
+/** @pointer to function qvOta_UpgradeHandledCback_t
  *  @brief Application API: Pointer to callback for upgrade complete.
  */
-typedef void (*qvCHIP_OtaUpgradeHandledCback_t)(bool upgradeHandled, qvCHIP_OtaStatus_t upgradeStatus);
+typedef void (*qvOta_UpgradeHandledCback_t)(bool upgradeHandled, qvOta_Status_t upgradeStatus);
 
-/** @pointer to function qvCHIP_OtaEraseCompleteCback_t
+/** @pointer to function qvOta_EraseCompleteCback_t
  *  @brief Application API: Pointer to callback for erase complete.
  */
-typedef void (*qvCHIP_OtaEraseCompleteCback_t)(void);
+typedef void (*qvOta_EraseCompleteCback_t)(void);
 
 /*****************************************************************************
  *                    Public Function Prototypes
@@ -200,29 +202,29 @@ extern "C" {
 
 /** @brief Application API: call validation callback from application, if defined, or return False.
  */
-bool qvCHIP_OtaValidateImage(qvCHIP_Ota_ImageHeader_t imageHeader);
+bool qvOta_ValidateImage(qvOta_ImageHeader_t imageHeader);
 
 /** @brief Application API: erase the OTA area (blocking).
  */
-void qvCHIP_OtaEraseArea(void);
+void qvOta_EraseArea(void);
 
 /** @brief Application API: start non-blocking erase of the OTA area.
  *
  *   @param cb                        Pointer to erase complete callback
  */
-void qvCHIP_OtaStartEraseArea(qvCHIP_OtaEraseCompleteCback_t cb);
+void qvOta_StartEraseArea(qvOta_EraseCompleteCback_t cb);
 
 /** @brief Application API: get total size of the OTA upgrade area.
  *
  *   @return size Number of bytes in the OTA upgrade area.
  */
-uint32_t qvCHIP_OtaGetAreaSize(void);
+uint32_t qvOta_GetAreaSize(void);
 
 /** @brief Application API: initialize CRC so a writing operation can start.
  */
-void qvCHIP_OtaStartWrite(void);
+void qvOta_StartWrite(void);
 
-qvCHIP_OtaStatus_t qvCHIP_OtaGetHash(uint8_t* calculated_hash, uint32_t length);
+qvOta_Status_t qvOta_GetHash(uint8_t* calculated_hash, uint32_t length);
 /** @brief Application API: write chunk of data to external or internal storage device and update CRC.
  *
  *   @param offset                    offset of the data chunk.
@@ -230,7 +232,7 @@ qvCHIP_OtaStatus_t qvCHIP_OtaGetHash(uint8_t* calculated_hash, uint32_t length);
  *   @param dataChunk                 Pointer to the data to write.
  *   @return result
  */
-qvCHIP_OtaStatus_t qvCHIP_OtaWriteChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk);
+qvOta_Status_t qvOta_WriteChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk);
 
 /** @brief Application API: read chunk of data from external or internal storage device.
  *
@@ -239,58 +241,58 @@ qvCHIP_OtaStatus_t qvCHIP_OtaWriteChunk(uint32_t offset, uint16_t length, uint8_
  *   @param dataChunk                 Pointer to the buffer to store read data.
  *   @return result
  */
-qvCHIP_OtaStatus_t qvCHIP_OtaReadChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk);
+qvOta_Status_t qvOta_ReadChunk(uint32_t offset, uint16_t length, uint8_t* dataChunk);
 
 /** @brief Application API: get current value of CRC.
  *
  *   @return crcValue
  */
-uint32_t qvCHIP_OtaGetCrc(void);
+uint32_t qvOta_GetCrc(void);
 
 /** @brief Application API: set the value of CRC.
  *
  *   @param crcValue
  */
-void qvCHIP_OtaSetCrc(uint32_t crcValue);
+void qvOta_SetCrc(uint32_t crcValue);
 
 /** @brief Application API: set the new pending image information for the User Mode Bootloader.
  *
  *   This writes the flag that there is a image available in flash. The User Mode Bootloader
  *   inspects this information to determine whether to carry out an update, and if so where to find the update image.
  *
- *   @return status                   qvCHIP_OtaStatusSuccess if the pending image set is successful,
- *                                    qvCHIP_OtaStatusStoreImageFailed if the pending image set failed
+ *   @return status                   qvOta_StatusSuccess if the pending image set is successful,
+ *                                    qvOta_StatusStoreImageFailed if the pending image set failed
  */
-qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingImage(void);
+qvOta_Status_t qvOta_SetPendingImage(void);
 
 /** @brief Application API: set the new pending image information for the User Mode Bootloader upgrade
  *
  *   This writes the flag that there is a image available in flash. The SE will
  *   inspect this information to determine whether to carry out an update, and if so where to find the update image.
  *
- *   @return status                   qvCHIP_OtaStatusSuccess if the pending image set is successful,
- *                                    qvCHIP_OtaStatusStoreImageFailed if the pending image set failed
+ *   @return status                   qvOta_StatusSuccess if the pending image set is successful,
+ *                                    qvOta_StatusStoreImageFailed if the pending image set failed
  */
-qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingBootloader();
+qvOta_Status_t qvOta_SetPendingBootloader();
 
 /** @brief Application API: set the new pending image information for the Secure Element upgrade
  *
  *   This writes the flag that there is a image available in flash. The SE will
  *   inspect this information to determine whether to carry out an update, and if so where to find the update image.
  *
- *   @return status                   qvCHIP_OtaStatusSuccess if the pending image set is successful,
- *                                    qvCHIP_OtaStatusStoreImageFailed if the pending image set failed
+ *   @return status                   qvOta_StatusSuccess if the pending image set is successful,
+ *                                    qvOta_StatusStoreImageFailed if the pending image set failed
  */
-qvCHIP_OtaStatus_t qvCHIP_OtaSetPendingSecureElement(void);
+qvOta_Status_t qvOta_SetPendingSecureElement(void);
 /** @brief Application API: this function stores an application callback to be
  *  invoked when the initialisation is done if an upgrade is handled.
  *
  *   The callback informs the application of the result of the update.
  *
- *   @return status                   qvCHIP_OtaStatusSuccess if the pending image set is successful,
- *                                    qvCHIP_OtaStatusStoreImageFailed if the pending image set failed
+ *   @return status                   qvOta_StatusSuccess if the pending image set is successful,
+ *                                    qvOta_StatusStoreImageFailed if the pending image set failed
  */
-void qvCHIP_OtaSetUpgradeHandledCb(qvCHIP_OtaUpgradeHandledCback_t upgradeHandledCb);
+void qvOta_SetUpgradeHandledCb(qvOta_UpgradeHandledCback_t upgradeHandledCb);
 
 /** @brief Application API: this function stores an application callback to be
  *   invoked when an image download starts to validate the image header according to
@@ -301,18 +303,18 @@ void qvCHIP_OtaSetUpgradeHandledCb(qvCHIP_OtaUpgradeHandledCback_t upgradeHandle
  *
  *   @param headerValidationCb     Parameter containing the pointer to the header validation callback
  */
-void qvCHIP_OtaSetHeaderValidationCb(qvCHIP_OtaHeaderValidationCback_t headerValidationCb);
+void qvOta_SetHeaderValidationCb(qvOta_HeaderValidationCback_t headerValidationCb);
 
 /** @brief Application API: trigger a hardware reset that will jump to the bootloader (to execute update).
  */
-void qvCHIP_OtaReset(void);
+void qvOta_Reset(void);
 
 /** @brief Application API: verifies image content with a hash. There are no parameters, as
- *                          qvCHIP_Ota layer already has all the information about current image.
+ *                          qvOta_ layer already has all the information about current image.
  *
  *  @return true on success
  */
-bool qvCHIP_OtaVerifyContentHash();
+bool qvOta_VerifyContentHash();
 
 /** @brief Application API: validates the header signature contained in the header and stored
  *                          information from the header into OTA progress structures.
@@ -325,33 +327,33 @@ bool qvCHIP_OtaVerifyContentHash();
  *
  *  @return true on success
  */
-qvCHIP_OtaStatus_t qvCHIP_OtaValidateandStoreHeader(const uint8_t* header, uint16_t data_size, uint16_t* header_size,
-                                                    const uint8_t* public_key, size_t public_key_size);
+qvOta_Status_t qvOta_ValidateandStoreHeader(const uint8_t* header, uint16_t data_size, uint16_t* header_size,
+                                            const uint8_t* public_key, size_t public_key_size);
 
 /** @brief Application API: returns a boolean result indicating if an OTA download is currently
  *                          in progress, based on the values in the progress info structure.
  *
  *  @return true if a download is in progress, false otherwise
  */
-bool qvCHIP_OtaImageDownloadInProgress(void);
+bool qvOta_ImageDownloadInProgress(void);
 
 /** @brief Application API: changes the image state for the image at current index.
  *
- *  @param newState                     can take values from qvCHIP_OtaImageDownloadState_t enum
+ *  @param newState                     can take values from qvOta_ImageDownloadState_t enum
  */
-void qvCHIP_OtaSetImageState(qvCHIP_OtaImageDownloadState_t newState);
+void qvOta_SetImageState(qvOta_ImageDownloadState_t newState);
 
 /** @brief Application API: store OTA block size in progress info structure.
  *
  *  @param blockSize                     block size in bytes for OTA transfer
  */
-void qvCHIP_OtaSetBlockSize(uint32_t blockSize);
+void qvOta_SetBlockSize(uint32_t blockSize);
 
 /** @brief Application API: returns the OTA block size.
  *
  *  @return uint32_t                     block size in bytes for OTA transfer
  */
-uint32_t qvCHIP_OtaGetBlockSize(void);
+uint32_t qvOta_GetBlockSize(void);
 
 /** @brief Application API: stores into the OTA progress structure information about last used provider.
  *
@@ -359,7 +361,7 @@ uint32_t qvCHIP_OtaGetBlockSize(void);
  *  @param endpoint                      Pointer to memory area for Matter endpoint of last used provider
  *  @param fabricIndex                   Pointer to memory area for Matter fabric index of last used provider
  */
-void qvCHIP_OtaSetLastProvider(uint64_t nodeId, uint16_t endpoint, uint8_t fabricIndex);
+void qvOta_SetLastProvider(uint64_t nodeId, uint16_t endpoint, uint8_t fabricIndex);
 
 /** @brief Application API: retrieves from progress structure information about last used provider.
  *
@@ -369,7 +371,7 @@ void qvCHIP_OtaSetLastProvider(uint64_t nodeId, uint16_t endpoint, uint8_t fabri
  *
  *  @return true on success
  */
-bool qvCHIP_OtaGetLastProvider(uint64_t* nodeId, uint16_t* endpoint, uint8_t* fabricIndex);
+bool qvOta_GetLastProvider(uint64_t* nodeId, uint16_t* endpoint, uint8_t* fabricIndex);
 
 /** @brief Application API: returns the index of the current image and loads into the parameters
  *                          more data about the current image in progress.
@@ -381,17 +383,17 @@ bool qvCHIP_OtaGetLastProvider(uint64_t* nodeId, uint16_t* endpoint, uint8_t* fa
  *
  *  @return uint8_t                      index of the next image in the progress structure array
  */
-uint8_t qvCHIP_OtaGetCurrentImage(qvCHIP_Ota_SubImageHeader_t* imageHeader, qvCHIP_OtaImageDownloadState_t* imageState);
+uint8_t qvOta_GetCurrentImage(qvOta_SubImageHeader_t* imageHeader, qvOta_ImageDownloadState_t* imageState);
 
 /** @brief Application API: progress current image index in the OTA progress info structure.
  *
  *  @return uint8_t                      index of the next image in the progress structure array
  */
-uint8_t qvCHIP_OtaGoNextImage(void);
+uint8_t qvOta_GoNextImage(void);
 
 /** @brief Application API: clear the progress info structure.
  */
-void qvCHIP_OtaResetProgressInfo(void);
+void qvOta_ResetProgressInfo(void);
 
 #if defined(QPG6200) // Use GN define
 /** @brief Application API: get the version of a bootloader image
@@ -401,7 +403,7 @@ void qvCHIP_OtaResetProgressInfo(void);
  *
  * @return true on success
  */
-bool qvCHIP_GetBootloaderVersion(uint32_t* version, uint32_t* app_changelist_specifier, const void* bootloader_header);
+bool qvOta_GetBootloaderVersion(uint32_t* version, uint32_t* app_changelist_specifier, const void* bootloader_header);
 
 /** @brief compare bootloader versions
  * @param version_a, app_changelist_specifier_a first comparison input
@@ -411,8 +413,8 @@ bool qvCHIP_GetBootloaderVersion(uint32_t* version, uint32_t* app_changelist_spe
  *                  a == b -> 0
  *                  b > a -> <=-1
  */
-int qvCHIP_CompareBootloaderVersion(const uint32_t version_a, const uint32_t app_changelist_specifier_a,
-                                    const uint32_t version_b, const uint32_t app_changelist_specifier_b);
+int qvOta_CompareBootloaderVersion(const uint32_t version_a, const uint32_t app_changelist_specifier_a,
+                                   const uint32_t version_b, const uint32_t app_changelist_specifier_b);
 
 /** @brief Application API: get the version of a secure element image.
  * @param version output written
@@ -420,7 +422,7 @@ int qvCHIP_CompareBootloaderVersion(const uint32_t version_a, const uint32_t app
  * @return true on success
  */
 
-bool qvCHIP_GetSecureElementVersion(uint32_t* version);
+bool qvOta_GetSecureElementVersion(uint32_t* version);
 
 /** @brief Application API: get the version of the running application from header info in the binary.
  *  @param app_type      identifies primary or secondary application
@@ -428,7 +430,7 @@ bool qvCHIP_GetSecureElementVersion(uint32_t* version);
  *
  *  @return true on success
  */
-bool qvCHIP_GetApplicationVersionFromHeader(qvCHIP_OtaImageType_t app_type, uint32_t* version_word);
+bool qvOta_GetApplicationVersionFromHeader(qvOta_ImageType_t app_type, uint32_t* version_word);
 #endif
 #ifdef __cplusplus
 }

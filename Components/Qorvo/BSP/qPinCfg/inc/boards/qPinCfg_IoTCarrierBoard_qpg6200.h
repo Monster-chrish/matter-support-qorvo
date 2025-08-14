@@ -80,6 +80,6 @@
 // Pins unused by board will be pulled low
 // Only the available pins defined by variant will be pulled low by qPinCfg
 // Unavailable pins are pulled low internally and will be skipped in qPinCfg
-#define BOARD_UNUSED_GPIO_PINS 19, 20, SOC_10DBM_SPECIFIC, SOC_40PIN_SPECIFIC
+#define BOARD_UNUSED_GPIO_PINS 19, 20, SOC_10DBM_SPECIFIC
 
 #endif // _QPINCFG_IOTCARRIERBOARD_QPG6200_H_

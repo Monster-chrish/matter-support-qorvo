@@ -27,7 +27,7 @@
  *  CHIP wrapper API
  *
  *  Declarations of the public functions and enumerations of qvCHIP.
-*/
+ */
 
 #ifndef _QVCHIP_H_
 #define _QVCHIP_H_
@@ -56,17 +56,16 @@ typedef enum qvStatus_ {
     QV_STATUS_WRONG_STATE = 7
 } qvStatus_t;
 
-#define qvResetReason_UnSpecified                        0x00
-#define qvResetReason_HW_BrownOutDetected                0x01
-#define qvResetReason_HW_Watchdog                        0x02
-#define qvResetReason_HW_Por                             0x03
-#define qvResetReason_SW_Por                             0x04
-typedef uint8_t                             qvResetReason_t;
+#define qvResetReason_UnSpecified         0x00
+#define qvResetReason_HW_BrownOutDetected 0x01
+#define qvResetReason_HW_Watchdog         0x02
+#define qvResetReason_HW_Por              0x03
+#define qvResetReason_SW_Por              0x04
+typedef uint8_t qvResetReason_t;
 
 #include "qvCHIP_NVM.h"
 #include "qvCHIP_KVS.h"
 #include "qvCHIP_Ble.h"
-#include "qvCHIP_OTA.h"
 #include "qvCHIP_factorydata.h"
 #include "qvCHIP_crypto.h"
 
@@ -96,54 +95,54 @@ extern "C" {
 typedef void (*application_init_callback_t)(void);
 
 /** @brief Initialize Qorvo needed components for CHIP.
-*   @return result                   0 if init was successful. -1 when failed
-*/
+ *   @return result                   0 if init was successful. -1 when failed
+ */
 int qvCHIP_init(application_init_callback_t application_init_callback);
 
 /** @brief Printf that outputs on Qorvo platforms.
-*
-*   @param module                    Module id for module producing the logging.
-*   @param formattedMsg              Char buffer with formatted string message.
-*/
+ *
+ *   @param module                    Module id for module producing the logging.
+ *   @param formattedMsg              Char buffer with formatted string message.
+ */
 void qvCHIP_Printf(uint8_t module, const char* formattedMsg);
 
 /** @brief Return a sequence of random bytes.
-*
-*   @param outputLength              Length of the sequence to be obtained.
-*   @param pOutput                   Buffer for the returned random sequence.
-*   @return result                   QV_STATUS_NO_ERROR if successful or QV_STATUS_INVALID_ARGUMENT
-*/
-qvStatus_t qvCHIP_RandomGet(uint8_t outputLength, uint8_t *pOutput);
+ *
+ *   @param outputLength              Length of the sequence to be obtained.
+ *   @param pOutput                   Buffer for the returned random sequence.
+ *   @return result                   QV_STATUS_NO_ERROR if successful or QV_STATUS_INVALID_ARGUMENT
+ */
+qvStatus_t qvCHIP_RandomGet(uint8_t outputLength, uint8_t* pOutput);
 
 /** @brief Return a sequence of random bytes using HW entropy source.
-*
-*   @param outputLength              Length of the sequence to be obtained.
-*   @param pOutput                   Buffer for the returned random sequence.
-*   @return result                   QV_STATUS_NO_ERROR if successful or QV_STATUS_INVALID_ARGUMENT
-*/
-qvStatus_t qvCHIP_RandomGetDRBG(uint8_t outputLength, uint8_t *pOutput);
+ *
+ *   @param outputLength              Length of the sequence to be obtained.
+ *   @param pOutput                   Buffer for the returned random sequence.
+ *   @return result                   QV_STATUS_NO_ERROR if successful or QV_STATUS_INVALID_ARGUMENT
+ */
+qvStatus_t qvCHIP_RandomGetDRBG(uint8_t outputLength, uint8_t* pOutput);
 
 /** @brief Trigger system reset.
-*/
+ */
 void qvCHIP_ResetSystem(void);
 
 /** @brief Return HEAP statistics.
-*
-*   @param pHeapFree                 HEAP currently free.
-*   @param pHeapUsed                 HEAP currently in use.
-*   @param pHighWatermark            Maximum HEAP used.
-*   @return result                   False if any parameter is NULL. True if parameters are ok
-*/
+ *
+ *   @param pHeapFree                 HEAP currently free.
+ *   @param pHeapUsed                 HEAP currently in use.
+ *   @param pHighWatermark            Maximum HEAP used.
+ *   @return result                   False if any parameter is NULL. True if parameters are ok
+ */
 bool qvCHIP_GetHeapStats(size_t* pHeapFree, size_t* pHeapUsed, size_t* pHighWatermark);
 
 /** @brief Reset HEAP statistics.
-*/
+ */
 
 void qvCHIP_ResetHeapStats(void);
 
 /** @brief Get reset reason.
  *  @return result                   qvResetReason_t - reset reason (see top of the file)
-*/
+ */
 qvResetReason_t qvCHIP_GetResetReason(void);
 
 /** @brief Enable/disable sleep mode
@@ -153,7 +152,7 @@ qvResetReason_t qvCHIP_GetResetReason(void);
 void qvCHIP_EnableSleep(bool enable);
 
 /** @brief Disable Sleep for good (for FTD devices).
-*/
+ */
 void qvCHIP_DisableSleepAlwaysForDevice(void);
 
 #ifdef __cplusplus

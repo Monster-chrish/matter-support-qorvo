@@ -88,14 +88,6 @@ gpHal_Result_t RtIl_BleEventStop(UInt8 eventId)
 
     if(result == gpHal_ResultSuccess)
     {
-        // If we stop an event, we should also clear any pending interrupt for this event
-        GP_WB_WRITE_AK_IPC_CLR_RT2X_EVENT_PROCESSED_INTERRUPTS(1 << eventId);
-        HAL_DISABLE_GLOBAL_INT();
-        if ((UInt16)0 == GP_WB_READ_AK_IPC_UNMASKED_RT2X_EVENT_PROCESSED_INTERRUPTS())
-        {
-            GP_WB_WRITE_AK_INT_CTRL_MASK_IPCRT2X_EVENT_PROCESSED_INTERRUPT(1);
-        }
-        HAL_ENABLE_GLOBAL_INT();
         gpHal_RtEventsFree(eventId);
     }
 
