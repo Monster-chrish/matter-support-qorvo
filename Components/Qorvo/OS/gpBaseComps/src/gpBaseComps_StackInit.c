@@ -159,6 +159,9 @@ const void* gpBaseComps_ForceDataJumpTableInclude = &JumpTables_DataTable;
 #include "silexCryptoSoc.h"
 #endif
 
+#ifdef GP_COMP_TLS
+#include "gpTls.h"
+#endif
 
 #if defined(GP_DIVERSITY_GPHAL_XP4002)
 #ifdef GP_COMP_GPHAL_SEC
@@ -309,6 +312,9 @@ void gpBaseComps_StackInit(void)
     silexCryptoSoc_InitFuncptr();
 #endif
 
+#ifdef GP_COMP_TLS
+    gpTls_Init();
+#endif
 //--------------------------
 //Init higher level components
 //--------------------------

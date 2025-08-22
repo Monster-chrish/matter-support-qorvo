@@ -563,6 +563,16 @@ INC_gpNvm+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpNvm/inc
 INC+=$(INC_gpNvm)
 
 #Depends on:
+# src: 
+COMPS+=gpOta
+SRC_gpOta:=
+SRC_gpOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/gpOta/src/gpOtaCommon.c
+SRC+=$(SRC_gpOta)
+INC_gpOta:=
+INC_gpOta+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/gpOta/inc
+INC+=$(INC_gpOta)
+
+#Depends on:
 # src: gpLog, gpAssert, gphal
 COMPS+=gpPad
 SRC_gpPad:=

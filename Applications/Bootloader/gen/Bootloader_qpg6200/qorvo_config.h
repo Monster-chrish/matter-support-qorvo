@@ -37,7 +37,7 @@
 #define GP_VERSIONINFO_APP                                 Bootloader_qpg6200
 #define GP_VERSIONINFO_BASE_COMPS                          0,0,0,0
 #define GP_VERSIONINFO_BLE_COMPS                           0,0,0,0
-#define GP_VERSIONINFO_DATE                                2025-08-13
+#define GP_VERSIONINFO_DATE                                2025-08-21
 #define GP_VERSIONINFO_GLOBAL_VERSION                      3,2,0,0
 #define GP_VERSIONINFO_GLOBAL_VERSION_OVERWRITE            3,2,0,0
 #define GP_VERSIONINFO_HOST                                UNKNOWN

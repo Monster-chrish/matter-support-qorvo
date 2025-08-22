@@ -161,9 +161,13 @@ COMPS:=
 #Depends on:
 # src: gpLog
 COMPS+=gpAssert
+SRC_gpAssert:=
+SRC_gpAssert+=$(BASEDIR)/../../../Components/Qorvo/OS/gpAssert/src/gpAssert.c
+SRC+=$(SRC_gpAssert)
 INC_gpAssert:=
 INC_gpAssert+=-I$(BASEDIR)/../../../Components/Qorvo/OS/gpAssert/inc
 INC+=$(INC_gpAssert)
+SRC_NOWARNING+=$(SRC_gpAssert)
 
 #Depends on:
 # src: 
@@ -342,11 +346,17 @@ INC+=$(INC_gpBsp)
 #Depends on:
 # src: gpAssert, gpLog, gpUtils, gpPeripheral
 COMPS+=gpCom
+SRC_gpCom:=
+SRC_gpCom+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpCom/src/gpCom.c
+SRC_gpCom+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpCom/src/gpCom_serial.c
+SRC_gpCom+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpCom/src/gpCom_serialDrvUART.c
+SRC+=$(SRC_gpCom)
 INC_gpCom:=
 INC_gpCom+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpCom/inc
 INC_gpCom+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpCom/inc/gen
 INC_gpCom+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpCom/src
 INC+=$(INC_gpCom)
+SRC_NOWARNING+=$(SRC_gpCom)
 
 #Depends on:
 # src: 
@@ -386,9 +396,13 @@ INC+=$(INC_gpHci)
 #Depends on:
 # src: gpAssert, gpCom
 COMPS+=gpLog
+SRC_gpLog:=
+SRC_gpLog+=$(BASEDIR)/../../../Components/Qorvo/OS/gpLog/src/gpLog_vsnprintf.c
+SRC+=$(SRC_gpLog)
 INC_gpLog:=
 INC_gpLog+=-I$(BASEDIR)/../../../Components/Qorvo/OS/gpLog/inc
 INC+=$(INC_gpLog)
+SRC_NOWARNING+=$(SRC_gpLog)
 
 #Depends on:
 # src: gphal, gpAssert, gpPd, gpPad, gpRxArbiter, gpPoolMem, gpEncryption
@@ -426,6 +440,13 @@ INC+=$(INC_gpNvm)
 SRC_NOWARNING+=$(SRC_gpNvm)
 
 #Depends on:
+# src: 
+COMPS+=gpOta
+INC_gpOta:=
+INC_gpOta+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/gpOta/inc
+INC+=$(INC_gpOta)
+
+#Depends on:
 # src: gpLog, gpAssert, gphal
 COMPS+=gpPad
 INC_gpPad:=
@@ -443,6 +464,39 @@ INC+=$(INC_gpPd)
 #Depends on:
 # src: 
 COMPS+=gpPeripheral
+SRC_gpPeripheral:=
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvAkumaTriggers.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvBist.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvBistAdc.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvDMA.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvDMADCB.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvES.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvFractClk.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvGPADC.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvGPIO.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvHRADC.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvI2S.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvIOB.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvIR.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvKeypad.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvLED.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvLPCMP.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvObm.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvPWMXL.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvQUIC.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvRTZ.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvSPIM.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvSPIS.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvTWIM.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvTWIS.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvTimerXL.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvTsens.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvUART.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/src/qDrvWatchdog.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/xp4002/src/qRegInfoPage.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/xp4002/src/qRegStandby.c
+SRC_gpPeripheral+=$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/xp400x/src/qRegHwInfo.c
+SRC+=$(SRC_gpPeripheral)
 INC_gpPeripheral:=
 INC_gpPeripheral+=-I$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/inc
 INC_gpPeripheral+=-I$(BASEDIR)/../../../Components/Qorvo/HAL_PLATFORM/gpPeripheral/xp4002/inc
@@ -453,9 +507,14 @@ INC+=$(INC_gpPeripheral)
 # src: gpLog, gpAssert, gpWmrk
 # inc: gpPd
 COMPS+=gpPoolMem
+SRC_gpPoolMem:=
+SRC_gpPoolMem+=$(BASEDIR)/../../../Components/Qorvo/OS/gpPoolMem/src/gpPoolMem.c
+SRC_gpPoolMem+=$(BASEDIR)/../../../Components/Qorvo/OS/gpPoolMem/src/gpPoolMem_impl_malloc.c
+SRC+=$(SRC_gpPoolMem)
 INC_gpPoolMem:=
 INC_gpPoolMem+=-I$(BASEDIR)/../../../Components/Qorvo/OS/gpPoolMem/inc
 INC+=$(INC_gpPoolMem)
+SRC_NOWARNING+=$(SRC_gpPoolMem)
 
 #Depends on:
 # src: gpLog, gpAssert
@@ -530,6 +589,108 @@ INC_gpStat+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpStat/inc
 INC+=$(INC_gpStat)
 
 #Depends on:
+# src: gpAssert, gpPoolMem
+COMPS+=gpTls
+SRC_gpTls:=
+SRC_gpTls+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpTls/src/gpTls.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/aes.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/aesni.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/aria.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/asn1parse.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/asn1write.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/base64.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/bignum.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/bignum_core.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/camellia.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ccm.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/chacha20.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/chachapoly.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/cipher.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/cipher_wrap.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/cmac.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/constant_time.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ctr_drbg.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/debug.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/des.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/dhm.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ecdh.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ecdsa.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ecjpake.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ecp.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ecp_curves.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/entropy.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/entropy_poll.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/error.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/gcm.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/hash_info.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/hkdf.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/hmac_drbg.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/md.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/md5.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/memory_buffer_alloc.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/nist_kw.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/oid.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/padlock.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pem.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pk.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pk_wrap.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pkcs12.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pkcs5.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pkcs7.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pkparse.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/pkwrite.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/platform.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/platform_util.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/poly1305.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ripemd160.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/rsa.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/rsa_alt_helpers.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/sha1.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/sha256.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/sha512.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_cache.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_ciphersuites.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_client.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_cookie.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_debug_helpers_generated.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_msg.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_ticket.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls12_client.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls12_server.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls13_client.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls13_generic.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls13_keys.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/ssl_tls13_server.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/threading.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/timing.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/version.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/version_features.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509_create.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509_crl.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509_crt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509_csr.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509write_crt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library/x509write_csr.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/aes_alt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ccm_alt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecdsa_alt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecjpake_alt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecp_alt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/ecp_curves_alt.c
+SRC_gpTls+=$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/src/sha256_alt.c
+SRC+=$(SRC_gpTls)
+INC_gpTls:=
+INC_gpTls+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpTls/inc
+INC_gpTls+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/include
+INC_gpTls+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/include/mbedtls
+INC_gpTls+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/include/psa
+INC_gpTls+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/library
+INC_gpTls+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/mbedtls_alt/inc
+INC+=$(INC_gpTls)
+
+#Depends on:
 # src: gpUtils, gphal
 COMPS+=gpUpgrade
 INC_gpUpgrade:=
@@ -539,9 +700,19 @@ INC+=$(INC_gpUpgrade)
 #Depends on:
 # src: gpAssert, gpLog
 COMPS+=gpUtils
+SRC_gpUtils:=
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_LL.c
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_LLext.c
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_Math.c
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_base64.c
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_crc.c
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_crc32.c
+SRC_gpUtils+=$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/src/gpUtils_rangecheck.c
+SRC+=$(SRC_gpUtils)
 INC_gpUtils:=
 INC_gpUtils+=-I$(BASEDIR)/../../../Components/Qorvo/BaseUtils/gpUtils/inc
 INC+=$(INC_gpUtils)
+SRC_NOWARNING+=$(SRC_gpUtils)
 
 #Depends on:
 # src: 
@@ -650,20 +821,11 @@ SRC+=$(SRC_qvCHIP)
 INC_qvCHIP:=
 INC_qvCHIP+=-I$(BASEDIR)/../../../Components/Qorvo/Matter/qvCHIP/inc
 INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/include
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/Silex/cryptosoc/mbedtls_alt_3.3.0
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/esec/libs/base/include
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/esec/libs/common
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/esec/libs/common
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/esec/libs/libcryptosoc/include
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/common
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/esecure/include
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/esecure/platform/QPG62xx
-INC_qvCHIP+=-I$(BASEDIR)/../../../Components/ThirdParty/secure_element/software/host/libs/esecure/src
 INC+=$(INC_qvCHIP)
 SRC_NOWARNING+=$(SRC_qvCHIP)
 
 #Depends on:
-# src: 
+# src: gpTls
 COMPS+=qvMultiProtocolOta
 SRC_qvMultiProtocolOta:=
 SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/src/qvMultiProtocolOta.cpp
@@ -672,8 +834,9 @@ SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiP
 SRC_qvMultiProtocolOta+=$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/src/qvOta.c
 SRC+=$(SRC_qvMultiProtocolOta)
 INC_qvMultiProtocolOta:=
-INC_qvMultiProtocolOta+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/gpSecureBoot/src
 INC_qvMultiProtocolOta+=-I$(BASEDIR)/../../../Components/Qorvo/Bootloader/qvMultiProtocolOta/inc
+INC_qvMultiProtocolOta+=-I$(BASEDIR)/../../../Components/ThirdParty/ARM/mbedtls/v3.3.0/include
+INC_qvMultiProtocolOta+=-I$(BASEDIR)/../../../Libraries/Qorvo/mbedtls_alt/inc
 INC+=$(INC_qvMultiProtocolOta)
 SRC_NOWARNING+=$(SRC_qvMultiProtocolOta)
 

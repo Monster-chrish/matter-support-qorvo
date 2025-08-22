@@ -48,6 +48,8 @@
 
 #define QVCHIP_OTA_MAX_IMAGES (4)
 
+#define PRIMARY_HEADER_SIGNATURE_SIZE (256)
+
 /*****************************************************************************
  *                    Enum Definitions
  *****************************************************************************/
@@ -107,6 +109,8 @@ typedef uint8_t qvOta_ImageDownloadState_t;
 #define qvOta_StatusPreCheckFailed        0x0D
 #define qvOta_StatusInvalidParam          0x0E
 #define qvOta_StatusIncorrectState        0x0F
+#define qvOta_StatusFailedAllocation      0x10
+#define qvOta_StatusIncompleteHeader      0x11
 /** @typedef qvOta_Status_t
     @brief General return status for all functions of this API
 
@@ -126,6 +130,8 @@ typedef uint8_t qvOta_ImageDownloadState_t;
     @li @c qvOta_StatusPreCheckFailed        Upgrade image pre-wipe check failed.
     @li @c qvOta_StatusInvalidParam          Pointer passed as an argument is NULL.
     @li @c qvOta_StatusIncorrectState        The algorithm ended up in an unexpected state.
+    @li @c qvOta_StatusFailedAllocation      Memory allocation failed.
+    @li @c qvOta_StatusIncompleteHeader      The header is incomplete, not enough data received.
 */
 typedef uint8_t qvOta_Status_t;
 //@}
@@ -342,6 +348,12 @@ bool qvOta_ImageDownloadInProgress(void);
  *  @param newState                     can take values from qvOta_ImageDownloadState_t enum
  */
 void qvOta_SetImageState(qvOta_ImageDownloadState_t newState);
+
+/** @brief Application API: returns the maximum size of the header that can be used in OTA upgrade.
+ *
+ *  @return uint16_t                    maximum size of the header in bytes
+ */
+uint16_t qvOta_GetMaxHeaderSize(void);
 
 /** @brief Application API: store OTA block size in progress info structure.
  *

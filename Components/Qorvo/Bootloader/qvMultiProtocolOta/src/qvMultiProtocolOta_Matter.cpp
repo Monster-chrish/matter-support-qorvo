@@ -30,7 +30,7 @@
  *****************************************************************************/
 
 #define GP_COMPONENT_ID GP_COMPONENT_ID_QVMULTIPROTOCOLOTA
-#define GP_LOCAL_LOG
+// #define GP_LOCAL_LOG
 
 #include "qvMultiProtocolOta_Matter.h"
 #include "gpLog.h"

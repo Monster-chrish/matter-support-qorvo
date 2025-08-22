@@ -33,14 +33,22 @@
  * Enabled components
  */
 
+#define GP_COMP_ASSERT
+#define GP_COMP_COM
 #define GP_COMP_GPHAL_BLE
 #define GP_COMP_GPHAL_MAC
 #define GP_COMP_GPHAL_PBM
 #define GP_COMP_GPHAL_RADIO
 #define GP_COMP_GPHAL_SEC
+#define GP_COMP_LOG
 #define GP_COMP_NVM
+#define GP_COMP_PERIPHERAL
+#define GP_COMP_POOLMEM
 #define GP_COMP_QVCHIP
 #define GP_COMP_QVMULTIPROTOCOLOTA
+#define GP_COMP_TLS
+#define GP_COMP_UTILS
+#define GP_COMP_WMRK
 
 /*
  * Components numeric ids
@@ -82,6 +90,7 @@
 #define GP_COMPONENT_ID_MACCORE                                   109
 #define GP_COMPONENT_ID_MACDISPATCHER                             114
 #define GP_COMPONENT_ID_NVM                                       32
+#define GP_COMPONENT_ID_OTA                                       39
 #define GP_COMPONENT_ID_PAD                                       126
 #define GP_COMPONENT_ID_PD                                        104
 #define GP_COMPONENT_ID_PERIPHERAL                                83
@@ -99,6 +108,7 @@
 #define GP_COMPONENT_ID_RXARBITER                                 2
 #define GP_COMPONENT_ID_SCHED                                     9
 #define GP_COMPONENT_ID_STAT                                      22
+#define GP_COMPONENT_ID_TLS                                       14
 #define GP_COMPONENT_ID_UPGRADE                                   115
 #define GP_COMPONENT_ID_UTILS                                     4
 #define GP_COMPONENT_ID_VERSION                                   129
@@ -254,6 +264,13 @@
 #define GP_SCHED_DIVERSITY_USE_ARGS
 
 /*
+ * Component: gpTls
+ */
+
+#define GP_TLS_DIVERSITY_USER_DEFINED_MBEDTLS_CONFIG
+#define GP_TLS_DIVERSITY_USE_MBEDTLS_ALT
+
+/*
  * Component: gpUpgrade
  */
 
@@ -325,9 +342,9 @@
 #define GP_DIVERSITY_NR_OF_STACKS                                 2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
 #define GP_DIVERSITY_RT_SYSTEM_IN_FLASH_VERSION                   0
-#define GP_GIT_DESCRIBE                                           "9fdcef4383a1"
-#define GP_GIT_SHA                                                9fdcef4383a14752cba69887d2a03ac15bd36699
-#define GP_GIT_SHA_SHORT                                          9fdcef4
+#define GP_GIT_DESCRIBE                                           "7263400be120"
+#define GP_GIT_SHA                                                7263400be1205c78f1efa7d93bc1f3f5c1eea94c
+#define GP_GIT_SHA_SHORT                                          7263400
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                        0
 #define GP_MACCORE_DIVERSITY_DIAGCNTRS
 #define GP_POOLMEM_DIVERSITY_MALLOC
@@ -336,5 +353,6 @@
 #define HAL_DIVERSITY_SLEEP
 #define HAL_TWI_CLK_SPEED                                         100000
 #define HAL_UART_NO_RX
+#define MBEDTLS_CONFIG_FILE                                       "qpg6200-mbedtls-config.h"
 
 #endif //_QORVO_INTERNALS_H_

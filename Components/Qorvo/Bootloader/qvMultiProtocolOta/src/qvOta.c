@@ -58,10 +58,6 @@
  *                    Macro Definitions
  *****************************************************************************/
 
-/* <CodeGenerator Placeholder> Macro */
-#define PRIMARY_HEADER_SIGNATURE_SIZE (256)
-/* </CodeGenerator Placeholder> Macro */
-
 /*****************************************************************************
  *                    Static Data Definitions
  *****************************************************************************/
@@ -74,8 +70,6 @@ static uint32_t OtaLastWriteAddress = 0;
 
 static mbedtls_sha256_context payload_sha256_ctx;
 
-#include "global.h"
-#include "gpSecureBoot_PublicKey.c"
 /* </CodeGenerator Placeholder> StaticData */
 
 /*****************************************************************************
@@ -578,7 +572,7 @@ qvOta_Status_t qvOta_ValidateandStoreHeader(const uint8_t* header, uint16_t data
                                             const uint8_t* public_key, size_t public_key_size)
 {
     uint16_t header_size;
-    if(header == NULL || header_size_out == NULL)
+    if(header == NULL)
     {
         return qvOta_StatusInvalidParam;
     }
@@ -588,6 +582,7 @@ qvOta_Status_t qvOta_ValidateandStoreHeader(const uint8_t* header, uint16_t data
     uint8_t* signature = (uint8_t*)&header[header_size]; // signature follows header, header_size excludes signature
     if(true != verify_signature((uint8_t*)header, header_size, signature))
     {
+        GP_LOG_SYSTEM_PRINTF("Header signature verify failed !", 0);
         return qvOta_StatusInvalidImage;
     }
     GP_LOG_SYSTEM_PRINTF("Header signature verify succeeded !", 0);
@@ -599,7 +594,7 @@ qvOta_Status_t qvOta_ValidateandStoreHeader(const uint8_t* header, uint16_t data
     while((offset + sizeof(qvOta_SubImageHeader_t) <= data_size) && (imageIndex < nbr_of_images))
     {
         MEMCPY(&otaProgressHeader.imageHeaders[imageIndex], &header[offset], sizeof(qvOta_SubImageHeader_t));
-        GP_LOG_PRINTF("qvOta_ValidateandStoreHeader: imageType: %d", 0,
+        GP_LOG_PRINTF("qvOta_ValidateandStoreHeader: imageType: %lx", 0,
                       otaProgressHeader.imageHeaders[imageIndex].imageIdentifier);
         imageIndex += 1;
         offset += sizeof(qvOta_SubImageHeader_t);
@@ -609,7 +604,10 @@ qvOta_Status_t qvOta_ValidateandStoreHeader(const uint8_t* header, uint16_t data
     {
         otaProgressHeader.imageHeaders[imageIndex].imageIdentifier = qvOta_ImageTypeInvalid;
     }
-    (*header_size_out) = header_size + PRIMARY_HEADER_SIGNATURE_SIZE;
+    if(header_size_out != NULL)
+    {
+        (*header_size_out) = header_size + PRIMARY_HEADER_SIGNATURE_SIZE;
+    }
     otaProgressHeader.currentImageIndex = 0;
 
     // Write header to NVM
@@ -650,7 +648,7 @@ uint8_t qvOta_GetCurrentImage(qvOta_SubImageHeader_t* imageHeader, qvOta_ImageDo
 
     MEMCPY(imageHeader, &otaProgressHeader.imageHeaders[index], sizeof(qvOta_SubImageHeader_t));
     *imageState = otaProgressHeader.imageState[index];
-    GP_LOG_PRINTF("qvOta_GetCurrentImage: %d id: %x", 0, index, otaProgressHeader.imageHeaders[index].imageIdentifier);
+    GP_LOG_PRINTF("qvOta_GetCurrentImage: %d id: %lx", 0, index, otaProgressHeader.imageHeaders[index].imageIdentifier);
 
     return index;
 }
@@ -688,10 +686,21 @@ void qvOta_SetImageState(qvOta_ImageDownloadState_t newState)
 
     uint8_t index = otaProgressHeader.currentImageIndex;
     otaProgressHeader.imageState[index] = newState;
-    //    GP_LOG_PRINTF("qvOta_SetImageState: %d", 0, newState);
+    GP_LOG_PRINTF("qvOta_SetImageState: %d", 0, newState);
 
     // Write header to NVM
     OtaWriteProgressInfo(&otaProgressHeader);
+}
+
+uint16_t qvOta_GetMaxHeaderSize(void)
+{
+    // The header size is 4 bytes for version and size, plus the number of images times the size of each image header,
+    // plus the signature size.
+    uint8_t nbr_of_images = QVCHIP_OTA_MAX_IMAGES;
+    uint16_t header_size = 4 + nbr_of_images * sizeof(qvOta_SubImageHeader_t) + PRIMARY_HEADER_SIGNATURE_SIZE;
+
+    GP_LOG_PRINTF("qvOta_GetMaxHeaderSize: %d", 0, header_size);
+    return header_size;
 }
 
 void qvOta_SetBlockSize(uint32_t blockSize)

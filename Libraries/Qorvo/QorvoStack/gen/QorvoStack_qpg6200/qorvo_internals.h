@@ -69,6 +69,7 @@
 #define GP_COMP_LOG
 #define GP_COMP_MACCORE
 #define GP_COMP_MACDISPATCHER
+#define GP_COMP_OTA
 #define GP_COMP_PAD
 #define GP_COMP_PD
 #define GP_COMP_PERIPHERAL
@@ -128,6 +129,7 @@
 #define GP_COMPONENT_ID_MACCORE                                   109
 #define GP_COMPONENT_ID_MACDISPATCHER                             114
 #define GP_COMPONENT_ID_NVM                                       32
+#define GP_COMPONENT_ID_OTA                                       39
 #define GP_COMPONENT_ID_PAD                                       126
 #define GP_COMPONENT_ID_PD                                        104
 #define GP_COMPONENT_ID_PERIPHERAL                                83
@@ -352,9 +354,9 @@
 #define GP_DIVERSITY_NR_OF_STACKS                                 2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
 #define GP_DIVERSITY_RT_SYSTEM_IN_FLASH_VERSION                   0
-#define GP_GIT_DESCRIBE                                           "9fdcef4383a1"
-#define GP_GIT_SHA                                                9fdcef4383a14752cba69887d2a03ac15bd36699
-#define GP_GIT_SHA_SHORT                                          9fdcef4
+#define GP_GIT_DESCRIBE                                           "7263400be120"
+#define GP_GIT_SHA                                                7263400be1205c78f1efa7d93bc1f3f5c1eea94c
+#define GP_GIT_SHA_SHORT                                          7263400
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                        16
 #define GP_MACCORE_DIVERSITY_DIAGCNTRS
 #define GP_POOLMEM_DIVERSITY_MALLOC

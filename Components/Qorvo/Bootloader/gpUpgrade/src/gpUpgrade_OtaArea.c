@@ -194,12 +194,8 @@ void gpUpgrade_StartOrEndCrc(UInt32 * crcVal)
     }
     else
     {
-#if !defined(GP_OTA_DIVERSITY_CLIENT) || defined(GP_OTA_DIVERSITY_SERIAL_TEST)//OTA manager will do CRC checking, not needed to do it in the UMB
         //use bootloader crc
         gpUpgrade_Crc ^= GP_UTILS_CRC32_FINAL_XOR_VALUE;
-#else //GP_OTA_DIVERSITY_CLIENT
-        gpUpgrade_Crc = 0xFFFFFFFF;
-#endif //GP_OTA_DIVERSITY_CLIENT
     }
 
 }
@@ -303,7 +299,6 @@ UInt32 gpUpgrade_GetOtaAreaSize(void)
 
 void gpUpgrade_StartWrite(void)
 {
-#if !defined(GP_OTA_DIVERSITY_CLIENT) || defined(GP_OTA_DIVERSITY_SERIAL_TEST)//OTA manager will do CRC checking, not needed to do it in the UMB
     if(gpUpgrade_Crc != 0x0)
     {
         GP_LOG_SYSTEM_PRINTF("Overwriting already active session",0);
@@ -312,9 +307,6 @@ void gpUpgrade_StartWrite(void)
 
     //Init CRC according to bootloader calculation
     gpUpgrade_StartOrEndCrc(NULL);
-#else //GP_OTA_DIVERSITY_CLIENT
-    gpUpgrade_Crc = 0xFFFFFFFF;
-#endif //GP_OTA_DIVERSITY_CLIENT
 }
 
 
@@ -359,10 +351,8 @@ gpUpgrade_Status_t gpUpgrade_WriteChunk(UInt32 address, UInt16 length, UInt8* da
     }
 #endif //GP_COMP_EXTSTORAGE
 
-#if !defined(GP_OTA_DIVERSITY_CLIENT) || defined(GP_OTA_DIVERSITY_SERIAL_TEST) //OTA manager will do CRC checking, not needed to do it in the UMB
     //Update CRC
     gpUpgrade_CalculatePartialCrc(NULL, length, dataChunk);
-#endif //GP_OTA_DIVERSITY_CLIENT
 
     return otaResult;
 }

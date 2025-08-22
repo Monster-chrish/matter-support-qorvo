@@ -214,9 +214,9 @@
 #define GP_DIVERSITY_LOG
 #define GP_DIVERSITY_NR_OF_STACKS                          2
 #define GP_DIVERSITY_REGMAPS_IN_HAL_PLATFORM
-#define GP_GIT_DESCRIBE                                    "9fdcef4383a1"
-#define GP_GIT_SHA                                         9fdcef4383a14752cba69887d2a03ac15bd36699
-#define GP_GIT_SHA_SHORT                                   9fdcef4
+#define GP_GIT_DESCRIBE                                    "7263400be120"
+#define GP_GIT_SHA                                         7263400be1205c78f1efa7d93bc1f3f5c1eea94c
+#define GP_GIT_SHA_SHORT                                   7263400
 #define GP_HAL_ES_ABS_EVENT_NMBR_OF_EVENTS                 0
 #define GP_RX_ARBITER_DUTY_CYCLE
 #define QVOT_MAX_CHILDREN                                  64
